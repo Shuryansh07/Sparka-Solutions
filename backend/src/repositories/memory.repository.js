@@ -15,7 +15,7 @@ function load() {
   try {
     return { products: {}, ...JSON.parse(fs.readFileSync(dataFile, 'utf8')) };
   } catch {
-    return { drafts: {}, submissions: {}, products: {} };
+    return { submissions: {}, products: {} };
   }
 }
 
@@ -52,23 +52,6 @@ export const memoryRepository = {
     }
     persist();
     return { inserted, updated };
-  },
-
-  async createDraft(draft) {
-    state.drafts[draft.token] = draft;
-    persist();
-    return draft;
-  },
-
-  async getDraft(token) {
-    return state.drafts[token] || null;
-  },
-
-  async updateDraft(token, patch) {
-    if (!state.drafts[token]) return null;
-    state.drafts[token] = { ...state.drafts[token], ...patch };
-    persist();
-    return state.drafts[token];
   },
 
   async createSubmission(submission) {

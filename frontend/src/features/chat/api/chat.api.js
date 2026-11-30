@@ -1,10 +1,9 @@
+import { API_BASE } from '@/shared/api/base';
 import { createSseParser } from '../lib/sse';
-
-const BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export async function getChatStatus() {
   try {
-    const res = await fetch(`${BASE}/chat/status`);
+    const res = await fetch(`${API_BASE}/chat/status`);
     if (!res.ok) return { enabled: false };
     return { enabled: (await res.json()).enabled === true };
   } catch {
@@ -17,7 +16,7 @@ export async function getChatStatus() {
 export async function streamChat(messages, { onText, onProducts, onLead, onError, onDone }, signal) {
   let res;
   try {
-    res = await fetch(`${BASE}/chat`, {
+    res = await fetch(`${API_BASE}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages }),

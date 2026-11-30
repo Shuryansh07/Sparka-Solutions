@@ -45,11 +45,6 @@ test('consultation with a non-object contact (string) → 422', async () => {
   assert.equal((await post('/consultations', { contact: 'pat@example.com' })).status, 422);
 });
 
-test('saving a draft with contact: null and organized: null → 201', async () => {
-  const res = await post('/discovery/drafts', { route: 'describe', contact: null, organized: null });
-  assert.equal(res.status, 201);
-});
-
 test('request body over 100kb → 413 with a JSON error', async () => {
   const res = await post('/consultations', { topic: 'x'.repeat(200_000), contact: { name: 'x', email: 'x@y.co' } });
   assert.equal(res.status, 413);

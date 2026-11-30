@@ -40,6 +40,13 @@ export function visibleAnswers(library, answers, extended) {
   return Object.fromEntries(Object.entries(answers).filter(([id]) => ids.has(id)));
 }
 
+// The options of one question in the management-approved library ([] until it loads).
+export const optionsOf = (library, id) => library?.questions.find((q) => q.id === id)?.options || [];
+
+// "Name, Company, email, phone" for review screens; empty parts are left out.
+export const formatContact = (contact) =>
+  [contact.name, contact.company, contact.email, contact.phone].filter(Boolean).join(', ');
+
 export function formatAnswer(answer) {
   if (!answer) return null;
   if (answer.status === 'unsure') return 'Not sure yet';

@@ -1,11 +1,9 @@
 import catalyst from 'zcatalyst-sdk-node';
 
 // Required Data Store tables (create in the Catalyst console):
-//   DiscoveryDrafts: token (varchar 64, unique), payload (text), expires_at (varchar 40)
 //   Submissions:     reference (varchar 20, unique), route (varchar 20), payload (text),
 //                    crm_status (varchar 20), crm_lead_id (varchar 40), crm_error (text)
 //   Products:        sku (varchar 64, unique), category (varchar 60), active (boolean), payload (text)
-const DRAFTS = 'DiscoveryDrafts';
 const SUBMISSIONS = 'Submissions';
 const PRODUCTS = 'Products';
 const PAGE = 300; // ZCQL returns at most 300 rows per query
@@ -17,18 +15,11 @@ const productRow = (p) => ({
   payload: JSON.stringify(p),
 });
 
-// Only server-generated tokens/references reach queries; this guard keeps ZCQL injection impossible.
+// Only server-generated references and validated SKUs reach queries; this guard keeps ZCQL injection impossible.
 const assertSafe = (value) => {
   if (!/^[A-Za-z0-9-]{1,64}$/.test(value)) throw new Error('Unsafe query value');
   return value;
 };
-
-const toDraft = (row) => ({
-  rowId: row.ROWID,
-  token: row.token,
-  expiresAt: row.expires_at,
-  ...JSON.parse(row.payload),
-});
 
 const toSubmission = (row) => ({
   rowId: row.ROWID,
@@ -84,32 +75,6 @@ export function createCatalystRepository(req) {
         }
       }
       return { inserted, updated };
-    },
-
-    async createDraft({ token, expiresAt, ...payload }) {
-      await datastore.table(DRAFTS).insertRow({
-        token,
-        expires_at: expiresAt,
-        payload: JSON.stringify(payload),
-      });
-      return { token, expiresAt, ...payload };
-    },
-
-    async getDraft(token) {
-      const row = await findOne(DRAFTS, 'token', token);
-      return row ? toDraft(row) : null;
-    },
-
-    async updateDraft(token, patch) {
-      const row = await findOne(DRAFTS, 'token', token);
-      if (!row) return null;
-      const { token: _t, rowId: _r, expiresAt, ...current } = { ...toDraft(row), ...patch };
-      await datastore.table(DRAFTS).updateRow({
-        ROWID: row.ROWID,
-        expires_at: expiresAt,
-        payload: JSON.stringify(current),
-      });
-      return { token, expiresAt, ...current };
     },
 
     async createSubmission(submission) {

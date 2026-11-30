@@ -6,7 +6,7 @@ import { fieldBase } from '@/components/ui/input';
 import { Bubble, ChatHeader, Typing } from '@/features/chat/components/ChatBubbles';
 import ChipGroup from '@/shared/components/ChipGroup';
 import { cn } from '@/lib/utils';
-import { buildGuideSteps, formatAnswer, validateContact } from '../lib/flow';
+import { buildGuideSteps, formatAnswer, formatContact, validateContact } from '../lib/flow';
 import { useDiscoveryStore } from '../store/discovery.store';
 
 // The scripted "Guide Me, as a chat" conversation: the approved Discovery questions, one per turn.
@@ -188,9 +188,7 @@ function ReviewSummary({ chatSteps, data }) {
         ))}
         <div>
           <dt className="text-[12px] text-muted-foreground">How we’ll reach you</dt>
-          <dd className="font-medium">
-            {[contact.name, contact.company, contact.email, contact.phone].filter(Boolean).join(', ')}
-          </dd>
+          <dd className="font-medium">{formatContact(contact)}</dd>
         </div>
       </dl>
     </Bubble>

@@ -8,7 +8,6 @@ const DiscoveryHubPage = lazy(() => import('../features/discovery/pages/Discover
 const GuideMePage = lazy(() => import('../features/discovery/pages/GuideMePage'));
 const DescribePage = lazy(() => import('../features/discovery/pages/DescribePage'));
 const TalkPage = lazy(() => import('../features/discovery/pages/TalkPage'));
-const ResumePage = lazy(() => import('../features/discovery/pages/ResumePage'));
 const ConfirmationPage = lazy(() => import('../features/discovery/pages/ConfirmationPage'));
 const ContactPage = lazy(() => import('../features/contact/ContactPage'));
 const PrivacyPage = lazy(() => import('../features/legal/PrivacyPage'));
@@ -31,7 +30,6 @@ export const router = createBrowserRouter([
       { path: '/discovery/guide', element: page(GuideMePage) },
       { path: '/discovery/describe', element: page(DescribePage) },
       { path: '/discovery/talk', element: page(TalkPage) },
-      { path: '/discovery/resume/:token', element: page(ResumePage) },
       { path: '/discovery/thanks', element: page(ConfirmationPage) },
       { path: '/contact', element: page(ContactPage) },
       { path: '/privacy', element: page(PrivacyPage) },

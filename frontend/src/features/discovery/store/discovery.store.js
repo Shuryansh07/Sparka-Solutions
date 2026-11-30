@@ -24,21 +24,10 @@ const initialData = () => ({
   talk: { method: 'phone', topic: '' },
 });
 
-const draftPayload = (s, route) => ({
-  route,
-  step: s.step,
-  extended: s.extended,
-  answers: s.answers,
-  narrative: s.narrative,
-  organized: s.organized || {},
-  contact: s.contact,
-});
-
 export const useDiscoveryStore = create(
   persist(
     (set, get) => ({
       ...initialData(),
-      draftToken: null,
       receipt: null,
       library: null,
       libraryError: null,
@@ -169,7 +158,7 @@ export const useDiscoveryStore = create(
                   organized: route === 'describe' ? s.organized : undefined,
                   contact: s.contact,
                 });
-          set({ ...initialData(), receipt, draftToken: null, busy: false });
+          set({ ...initialData(), receipt, busy: false });
           return receipt;
         } catch (err) {
           set({ error: err.message, fieldErrors: err.details || {}, busy: false });
@@ -177,7 +166,7 @@ export const useDiscoveryStore = create(
         }
       },
 
-      reset: () => set({ ...initialData(), draftToken: null, error: null, fieldErrors: {} }),
+      reset: () => set({ ...initialData(), error: null, fieldErrors: {} }),
     }),
     {
       name: 'sparka-discovery',
@@ -192,7 +181,6 @@ export const useDiscoveryStore = create(
         describeStage: s.describeStage,
         contact: s.contact,
         talk: s.talk,
-        draftToken: s.draftToken,
         receipt: s.receipt,
       }),
     }

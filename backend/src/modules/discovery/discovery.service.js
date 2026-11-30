@@ -1,6 +1,4 @@
-import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { config } from '../../config/index.js';
 import { HttpError } from '../../core/http-error.js';
 import { cleanContact, cleanText } from '../../core/validation.js';
 import { createSubmission } from '../submissions/submission.service.js';
@@ -11,8 +9,6 @@ import { ROUTES, assertToken, cleanAnswers, cleanOrganized, cleanSuggestedContac
 export const library = JSON.parse(
   fs.readFileSync(new URL('./data/question-library.json', import.meta.url), 'utf8')
 );
-
-const expiry = () => new Date(Date.now() + config.draftTtlDays * 86_400_000).toISOString();
 
 // Research can begin once we know the area and the goal; quoting always needs a human consultation first.
 function readinessOf({ route, answers, narrative, organized }) {
@@ -53,27 +49,6 @@ export async function organizeText(text, { extract = extractLeadFields } = {}) {
     }
   }
   return shape(organize(clean));
-}
-
-export async function createDraft(repo, body) {
-  const draft = { token: crypto.randomBytes(16).toString('hex'), expiresAt: expiry(), ...cleanDraftPayload(body) };
-  await repo.createDraft(draft);
-  return { token: draft.token, expiresAt: draft.expiresAt };
-}
-
-export async function getDraft(repo, token) {
-  const draft = await repo.getDraft(assertToken(token));
-  if (!draft || new Date(draft.expiresAt) < new Date()) {
-    throw new HttpError(404, 'That saved Discovery has expired or could not be found.');
-  }
-  const { rowId, ...rest } = draft;
-  return rest;
-}
-
-export async function updateDraft(repo, token, body) {
-  const updated = await repo.updateDraft(assertToken(token), { ...cleanDraftPayload(body), expiresAt: expiry() });
-  if (!updated) throw new HttpError(404, 'That saved Discovery could not be found.');
-  return { token, expiresAt: updated.expiresAt };
 }
 
 export async function submitDiscovery(repo, body = {}) {

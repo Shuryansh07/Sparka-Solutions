@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Build archives (e.g. a zipped dist/ for manual upload)
+*.zip
 .env
 .env.*
 !.env.example

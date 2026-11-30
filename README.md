@@ -25,7 +25,7 @@ sparka/
         ├── repositories/    memory (local JSON file) | catalyst (Data Store)
         ├── integrations/    zoho-crm/  Lead via the Zoho Web-to-Lead form on every submission
         └── modules/
-            ├── discovery/   Approved question library, drafts (save/resume), organize, submit
+            ├── discovery/   Approved question library, organize, submit
             ├── consultation/ "Let's Talk" requests
             ├── submissions/ Shared reference numbers, "Here's what we heard", CRM sync & retry
             ├── admin/       List submissions / retry failed CRM syncs (x-admin-key)
@@ -51,7 +51,6 @@ Without Zoho credentials, submissions are stored in `backend/.data/store.json` a
 | GET | `/api/health` | Status |
 | GET | `/api/discovery/questions` | Management-approved question library |
 | POST | `/api/discovery/organize` | Organize free text into suggested fields (customer confirms) |
-| POST / GET / PUT | `/api/discovery/drafts[/:token]` | Save & resume |
 | POST | `/api/discovery/submissions` | Submit Guide Me / Describe |
 | POST | `/api/consultations` | Let's Talk request |
 | GET | `/api/admin/submissions?crmStatus=failed` | Failed-sync visibility (header `x-admin-key`) |
@@ -91,7 +90,7 @@ curl -X POST "$API/api/admin/products/import" \
 
 1. `npm i -g zcatalyst-cli`, then `catalyst login` and `catalyst init` in this folder (select the project).
 2. **AppSail**: `catalyst appsail:add` pointing to `backend/` (Node.js, Catalyst-managed runtime). Copy `backend/app-config.example.json` to `backend/app-config.json` and fill in the secrets; `app-config.json` is gitignored and must never be committed. In the console, set env vars from `backend/.env.example` (`STORE_DRIVER=catalyst`, Zoho credentials, `ADMIN_API_KEY`, and for the assistant `OPENAI_API_KEY` + `CHAT_MODEL`). After the first deploy, check that chat replies stream word by word through AppSail (the API sends `X-Accel-Buffering: no`).
-3. **Data Store**: create tables `DiscoveryDrafts` (token, payload, expires_at), `Submissions` (reference, route, payload, crm_status, crm_lead_id, crm_error) and `Products` (sku, category, active, payload). See `backend/src/repositories/catalyst.repository.js`.
+3. **Data Store**: create tables `Submissions` (reference, route, payload, crm_status, crm_lead_id, crm_error) and `Products` (sku, category, active, payload). See `backend/src/repositories/catalyst.repository.js`.
 4. **Slate**: `catalyst slate:link` pointing to `frontend/` (React + Vite, build command `npm run build`, output `dist`). Set `VITE_API_BASE_URL=<AppSail URL>/api`. Configure SPA fallback to `index.html`.
 5. `catalyst deploy`.
 

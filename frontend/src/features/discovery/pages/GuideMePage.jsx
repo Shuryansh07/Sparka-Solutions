@@ -9,7 +9,7 @@ import Notice from '@/shared/components/Notice';
 import ContactFields from '../components/ContactFields';
 import DiscoveryShell from '../components/DiscoveryShell';
 import QuestionStep from '../components/QuestionStep';
-import { buildGuideSteps, formatAnswer, validateContact } from '../lib/flow';
+import { buildGuideSteps, formatAnswer, formatContact, validateContact } from '../lib/flow';
 import { useDiscoveryStore } from '../store/discovery.store';
 
 const stepMotion = {
@@ -45,7 +45,7 @@ function Review({ steps, onEdit }) {
     {
       key: 'contact',
       label: 'How we’ll reach you',
-      value: [contact.name, contact.company, contact.email, contact.phone].filter(Boolean).join(', '),
+      value: formatContact(contact),
       editLabel: 'Edit contact details',
       index: contactIndex,
     },

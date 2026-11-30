@@ -133,8 +133,8 @@ export default function DescribePage() {
                 </div>
 
                 <div className="grid gap-5 sm:grid-cols-3">
-                  <Select label="Fleet size" value={organized?.fleetSize} options={FLEET_SIZES} onChange={(fleetSize) => s.setOrganized({ fleetSize })} />
-                  <Select label="Timing" value={organized?.timing} options={TIMINGS} onChange={(timing) => s.setOrganized({ timing })} />
+                  <Select label="Fleet size" value={organized?.fleetSize} options={optionsOf(library, 'fleetSize')} onChange={(fleetSize) => s.setOrganized({ fleetSize })} />
+                  <Select label="Timing" value={organized?.timing} options={optionsOf(library, 'timing')} onChange={(timing) => s.setOrganized({ timing })} />
                   <Select
                     label="Installation"
                     value={organized?.installation}

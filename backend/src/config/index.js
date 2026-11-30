@@ -31,7 +31,6 @@ export const config = {
   port: Number(process.env.X_ZOHO_CATALYST_LISTEN_PORT || process.env.PORT || 9000),
   env: process.env.NODE_ENV || 'development',
   storeDriver: process.env.STORE_DRIVER || 'memory',
-  draftTtlDays: Number(process.env.DRAFT_TTL_DAYS || 30),
   adminApiKey: process.env.ADMIN_API_KEY || '',
   zoho,
   crmEnabled: Boolean(zoho.webform.xnQsjsdp && zoho.webform.xmIwtLD),

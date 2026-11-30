@@ -1,7 +1,6 @@
 import { HttpError } from '../../core/http-error.js';
 import { EMAIL, PHONE, cleanText } from '../../core/validation.js';
 
-export const ROUTES = ['guide', 'describe', 'talk'];
 const ANSWER_STATUSES = ['answered', 'unsure', 'skipped'];
 
 export function cleanAnswers(input, library) {
@@ -67,9 +66,3 @@ export function cleanSuggestedContact(rawInput) {
   };
 }
 
-export function assertToken(token) {
-  if (typeof token !== 'string' || !/^[a-f0-9]{32}$/.test(token)) {
-    throw new HttpError(404, 'We could not find that saved Discovery.');
-  }
-  return token;
-}
