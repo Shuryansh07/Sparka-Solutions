@@ -1,9 +1,9 @@
-import { ArrowUpRight, Menu } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Menu } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { NAV_LINKS } from '../data/site';
+import { DISCOVERY_PATHS, NAV_LINKS } from '../data/site';
 import { useUiStore } from '../store/ui.store';
 
 export default function MobileNav() {
@@ -40,11 +40,30 @@ export default function MobileNav() {
             </motion.div>
           ))}
         </nav>
-        <Button asChild variant="spark" size="lg" className="mt-6 w-full">
-          <Link to="/discovery" onClick={closeMenu}>
-            Find your solution
-          </Link>
-        </Button>
+        <section aria-labelledby="mobile-find" className="mt-6">
+          <h2 id="mobile-find" className="mb-3 font-sans text-sm font-semibold text-spark">
+            Find Your Solution
+          </h2>
+          <div className="grid gap-2">
+            {DISCOVERY_PATHS.map((p, i) => (
+              <Button
+                key={p.to}
+                asChild
+                variant={i === 0 ? 'spark' : 'outline-light'}
+                size="lg"
+                className="h-auto w-full justify-between py-3"
+              >
+                <Link to={p.to} onClick={closeMenu}>
+                  <span className="grid text-left">
+                    <span>{p.label}</span>
+                    <small className={i === 0 ? 'font-normal text-night/70' : 'font-normal text-white/55'}>{p.text}</small>
+                  </span>
+                  <ArrowRight />
+                </Link>
+              </Button>
+            ))}
+          </div>
+        </section>
         <p className="text-center text-sm text-white/55">Prefer a person? Choose “Let’s Talk” any time.</p>
       </SheetContent>
     </Sheet>

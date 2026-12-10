@@ -1,26 +1,21 @@
-import { ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import SectionHeading from '@/shared/components/SectionHeading';
 import SolutionGrid from '../../solutions/components/SolutionGrid';
 
+// V7 "Broad product sourcing": eyebrow, heading, intro, four-column category cards.
 export default function SolutionsPreview() {
   return (
-    <section id="solutions" className="py-20 md:py-28">
-      <div className="container-page">
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-2">
-          <SectionHeading
-            title="Everything your fleet needs. One place to start."
-            intro="From a single replacement accessory to a complex, multi-vehicle project. These are examples, not the limits of what we can source."
-          />
-          <Button asChild variant="outline" className="group mb-10 md:mb-14">
-            <Link to="/solutions">
-              Explore our approach
-              <ArrowRight className="transition-transform group-hover:translate-x-1" />
-            </Link>
-          </Button>
+    <section id="solutions" className="px-[6%] py-12 md:px-[7%] md:py-[70px]">
+      <div className="mx-auto max-w-[1200px]">
+        <p className="eyebrow">Broad product sourcing</p>
+        <h2 className="mt-2 mb-3.5 text-[28px] leading-tight font-bold md:text-[34px]">
+          Everything your fleet needs. One place to start.
+        </h2>
+        <p className="max-w-[760px] leading-relaxed text-muted-foreground">
+          From a single replacement accessory to a complex, multi-vehicle project, Sparka helps you navigate a broad
+          marketplace of commercial fleet products. These are examples—not the limits of what we can source.
+        </p>
+        <div className="mt-[30px]">
+          <SolutionGrid />
         </div>
-        <SolutionGrid />
       </div>
     </section>
   );

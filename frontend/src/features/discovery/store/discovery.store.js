@@ -11,6 +11,9 @@ const emptyContact = {
   location: '',
   preferredContact: '',
   bestTime: '',
+  // Consent to be contacted about this request (required), and a separate marketing opt-in.
+  consent: false,
+  marketingOptIn: false,
 };
 
 const initialData = () => ({

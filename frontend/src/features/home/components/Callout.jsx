@@ -1,50 +1,34 @@
 import { ArrowRight } from 'lucide-react';
-import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { DISCOVERY_PATHS } from '@/shared/data/site';
 
+// V7 closing call to action. Start Discovery leads to the three equal entry routes,
+// which are also linked directly underneath, including a person to talk to.
 export default function Callout() {
   return (
-    <section className="bg-steel py-20 md:py-24">
-      <div className="container-page">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.97 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={{ once: true, margin: '0px 0px -15% 0px' }}
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className="relative isolate overflow-hidden rounded-[2rem] bg-night px-6 py-14 text-center text-white sm:px-12 md:py-20"
-        >
-          <div aria-hidden="true" className="bg-grid-night absolute inset-0 -z-10" />
-          <div
-            aria-hidden="true"
-            className="absolute bottom-[-60%] left-1/2 -z-10 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-spark/25 blur-[120px]"
-          />
-          <img
-            src="/images/logo-mark-128.webp"
-            alt=""
-            width="64"
-            height="64"
-            className="mx-auto mb-7 size-16 rounded-full shadow-[0_0_48px_-4px_var(--spark)] ring-1 ring-white/20"
-          />
-          <h2 className="type-wide mx-auto max-w-3xl text-[clamp(28px,4.2vw,52px)] leading-[1.04] font-extrabold">
-            Tell us what you’re trying to accomplish.
-          </h2>
-          <p className="mx-auto mt-5 max-w-xl text-[17px] text-white/70">
-            Answer a few questions about your fleet. We’ll use your answers to start exploring suitable options.
-          </p>
-          <div className="mt-9 flex flex-wrap justify-center gap-3">
-            <Button asChild variant="spark" size="lg" className="group">
-              <Link to="/discovery">
-                Start Discovery
-                <ArrowRight className="transition-transform group-hover:translate-x-1" />
-              </Link>
-            </Button>
-            <Button asChild variant="outline-light" size="lg">
-              <Link to="/discovery/talk">Talk to a person</Link>
-            </Button>
-          </div>
-        </motion.div>
-      </div>
+    <section id="start" className="bg-[#0b2d32] px-[6%] py-[65px] text-center text-white md:px-[7%]">
+      <p className="eyebrow">Let’s start with your needs</p>
+      <h2 className="mt-4 text-[28px] leading-tight font-bold md:text-[32px]">Tell us what you’re trying to accomplish.</h2>
+      <p className="mx-auto mt-4 max-w-xl text-[#b7d5d6]">
+        Answer a few questions about your fleet, describe it in your own words, or talk to a person. A Sparka
+        representative confirms the details with you before any proposal.
+      </p>
+      <Button asChild size="lg" className="group mt-6 h-auto rounded-[5px] px-[21px] py-3.5 font-bold">
+        <Link to="/discovery">
+          Start Discovery
+          <ArrowRight className="transition-transform group-hover:translate-x-1" />
+        </Link>
+      </Button>
+      <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+        {DISCOVERY_PATHS.map((p) => (
+          <li key={p.to}>
+            <Link to={p.to} className="text-[#b7d5d6] underline-offset-4 hover:text-white hover:underline">
+              {p.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

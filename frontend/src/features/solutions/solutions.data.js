@@ -40,12 +40,12 @@ export const SOLUTION_CATEGORIES = [
   {
     icon: Wrench,
     title: 'Installation & Integration',
-    text: 'Project planning, compatible components, coordinated installation, and verification.',
+    text: 'Project planning, compatible components, and installation coordinated through qualified partners.',
     examples: ['Compatibility planning', 'Coordinated installation', 'Quality verification'],
   },
   {
     icon: Sparkles,
-    title: 'And Much More',
+    title: 'Specialty Sourcing',
     text: "Have something unusual in mind? Tell us what you're trying to accomplish. We'll explore sourcing options.",
     examples: ['Specialty & hard-to-find items', 'Multi-vendor projects', 'Supplies & accessories'],
     highlight: true,

@@ -1,56 +1,27 @@
-import { Zap } from 'lucide-react';
-import SectionHeading from '@/shared/components/SectionHeading';
 import { BREADTH_CHIPS } from '@/shared/data/site';
-import { cn } from '@/lib/utils';
 
-function Row({ items, reverse }) {
-  // The list is rendered twice so the loop is seamless; the copy is hidden from assistive tech.
-  return (
-    <div className="group flex overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_10%,#000_90%,transparent)]">
-      {[0, 1].map((copy) => (
-        <ul
-          key={copy}
-          aria-hidden={copy === 1 || undefined}
-          className={cn(
-            'animate-marquee flex shrink-0 gap-3 pr-3 group-hover:[animation-play-state:paused]',
-            reverse && '[animation-direction:reverse]'
-          )}
-        >
-          {items.map((c, i) => (
-            <li
-              key={`${c}-${i}`}
-              className="flex items-center gap-2.5 rounded-full border bg-background px-5 py-3 text-[15px] font-medium whitespace-nowrap shadow-[0_1px_2px_rgb(7_27_32/0.05)]"
-            >
-              <Zap className="size-4 fill-spark text-spark" aria-hidden="true" />
-              {c}
-            </li>
-          ))}
-        </ul>
-      ))}
-    </div>
-  );
-}
-
+// V7 breadth highlight: centred heading over a wrap of category chips.
 export default function Breadth() {
-  const half = Math.ceil(BREADTH_CHIPS.length / 2);
   return (
-    <section className="overflow-hidden border-y bg-steel py-20 md:py-24">
-      <div className="container-page">
-        <SectionHeading
-          align="center"
-          title={
-            <>
-              If your fleet needs&nbsp;it,
-              <br /> start with Sparka.
-            </>
-          }
-          intro="Equipment, parts, accessories, technology, vehicle outfitting and specialty requests. Our job is to research and source the right fit, not to limit you to a short catalog."
-        />
-      </div>
-      <div className="grid gap-3">
-        <Row items={[...BREADTH_CHIPS.slice(0, half), ...BREADTH_CHIPS.slice(0, half)]} />
-        <Row items={[...BREADTH_CHIPS.slice(half), ...BREADTH_CHIPS.slice(half)]} reverse />
-      </div>
+    <section className="bg-[#f3f8f7] px-[18px] py-12 text-center text-[#18343b] md:px-[6%] md:pt-[65px] md:pb-[70px]">
+      <p className="text-xs font-extrabold tracking-[2.3px] text-[#087f85] uppercase">More than fleet technology</p>
+      <h2 className="mx-auto my-3 max-w-[860px] text-[clamp(29px,3.7vw,48px)] leading-[1.13] font-bold">
+        If your fleet needs it, start with Sparka.
+      </h2>
+      <p className="mx-auto mt-3.5 mb-7 max-w-[780px] leading-[1.7] text-[#50646a]">
+        Equipment, parts, accessories, technology, vehicle outfitting and specialty requests—our role is to research and
+        source the right fit, not limit you to a short catalog.
+      </p>
+      <ul className="mx-auto flex max-w-[1030px] flex-wrap justify-center gap-[11px]">
+        {BREADTH_CHIPS.map((c) => (
+          <li
+            key={c}
+            className="rounded-xl border border-[#c8dedb] bg-white px-[11px] py-[11px] text-xs font-bold text-[#1e4b50] shadow-[0_3px_10px_rgba(20,75,75,.05)] md:px-[17px] md:py-3.5 md:text-base"
+          >
+            {c}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -4,7 +4,9 @@ import catalyst from 'zcatalyst-sdk-node';
 //   Submissions:     reference (varchar 20, unique), route (varchar 20), payload (text),
 //                    crm_status (varchar 20), crm_lead_id (varchar 40), crm_error (text)
 //   Products:        sku (varchar 64, unique), category (varchar 60), active (boolean), payload (text)
+//   Drafts:          token (varchar 32, unique), expires_at (varchar 30), payload (text)
 const SUBMISSIONS = 'Submissions';
+const DRAFTS = 'Drafts';
 const PRODUCTS = 'Products';
 const PAGE = 300; // ZCQL returns at most 300 rows per query
 
@@ -93,6 +95,28 @@ export function createCatalystRepository(req) {
       const next = { ...toSubmission(row), ...patch };
       await datastore.table(SUBMISSIONS).updateRow({ ROWID: row.ROWID, ...submissionRow(next) });
       return next;
+    },
+
+    async createDraft(draft) {
+      const row = await datastore
+        .table(DRAFTS)
+        .insertRow({ token: draft.token, expires_at: draft.expiresAt, payload: JSON.stringify(draft) });
+      return { ...draft, rowId: row.ROWID };
+    },
+
+    async getDraft(token) {
+      const row = await findOne(DRAFTS, 'token', token);
+      return row ? { ...JSON.parse(row.payload), rowId: row.ROWID } : null;
+    },
+
+    async updateDraft(token, patch) {
+      const row = await findOne(DRAFTS, 'token', token);
+      if (!row) return null;
+      const draft = { ...JSON.parse(row.payload), ...patch };
+      await datastore
+        .table(DRAFTS)
+        .updateRow({ ROWID: row.ROWID, expires_at: draft.expiresAt, payload: JSON.stringify(draft) });
+      return draft;
     },
 
     async listSubmissions({ crmStatus } = {}) {

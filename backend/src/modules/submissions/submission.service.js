@@ -50,6 +50,8 @@ export function buildHeard({ route, answers = {}, narrative, organized, talk, ch
   );
   if (contact.location) lines.push(`Location: ${contact.location}`);
   if (contact.bestTime) lines.push(`Best time: ${contact.bestTime}`);
+  lines.push(`Consent to contact about this request: ${route === 'chat' || contact.consent ? 'Yes' : 'No'}`);
+  lines.push(`Marketing opt-in: ${contact.marketingOptIn ? 'Yes' : 'No'}`);
   return lines;
 }
 

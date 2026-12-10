@@ -1,6 +1,7 @@
 import Field from '@/shared/components/Field';
 import LocationPicker from '@/shared/components/LocationPicker';
 import { useDiscoveryStore } from '../store/discovery.store';
+import ConsentFields from './ConsentFields';
 
 export default function ContactFields({ showLocation = true, showBestTime = false }) {
   const contact = useDiscoveryStore((s) => s.contact);
@@ -40,6 +41,7 @@ export default function ContactFields({ showLocation = true, showBestTime = fals
           {...bind('bestTime')}
         />
       )}
+      <ConsentFields className="sm:col-span-2" />
     </div>
   );
 }

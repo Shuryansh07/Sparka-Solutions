@@ -14,6 +14,7 @@ export default defineConfig({
     proxy: {
       '/api': { target: process.env.VITE_DEV_API_TARGET || 'http://localhost:9000', changeOrigin: true },
     },
+    host: true,
   },
   build: { outDir: 'dist', sourcemap: false },
 });

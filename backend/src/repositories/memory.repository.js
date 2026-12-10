@@ -13,9 +13,9 @@ const state = load();
 
 function load() {
   try {
-    return { products: {}, ...JSON.parse(fs.readFileSync(dataFile, 'utf8')) };
+    return { submissions: {}, products: {}, drafts: {}, ...JSON.parse(fs.readFileSync(dataFile, 'utf8')) };
   } catch {
-    return { submissions: {}, products: {} };
+    return { submissions: {}, products: {}, drafts: {} };
   }
 }
 
@@ -69,6 +69,23 @@ export const memoryRepository = {
     state.submissions[reference] = { ...state.submissions[reference], ...patch };
     persist();
     return state.submissions[reference];
+  },
+
+  async createDraft(draft) {
+    state.drafts[draft.token] = draft;
+    persist();
+    return draft;
+  },
+
+  async getDraft(token) {
+    return state.drafts[token] || null;
+  },
+
+  async updateDraft(token, patch) {
+    if (!state.drafts[token]) return null;
+    state.drafts[token] = { ...state.drafts[token], ...patch };
+    persist();
+    return state.drafts[token];
   },
 
   async listSubmissions({ crmStatus } = {}) {

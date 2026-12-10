@@ -14,3 +14,7 @@ Photos are from Unsplash and used under the [Unsplash License](https://unsplash.
 `truck-cab.webp` is AI-generated with OpenAI `gpt-image-2` (no third-party photo).
 
 `logo.jpg` and `logo-mark.jpg` are Sparka brand assets.
+
+`v7-logo-*.webp`, `v7-fleet-showcase.webp` and `v7-fleet-small.webp` are extracted from the
+embedded images in `Sparka_Homepage_Prototype_V7_Design_Reference.html` (concept imagery supplied
+with the Helios handoff; rights to be confirmed by Sparka before launch).
