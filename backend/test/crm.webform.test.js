@@ -43,3 +43,16 @@ test('success is the redirect page or a 3xx; anything else fails', () => {
   assert.equal(isWebformSuccess(200, '<html>Invalid webform</html>'), false);
   assert.equal(isWebformSuccess(500, 'error'), false);
 });
+
+test('consent source and marketing opt-in reach the Lead, and no two fields share a webform input', () => {
+  const body = toWebformBody(
+    { Last_Name: 'Lee', Consent_Source: 'Website: Guide Me, wording v1', Marketing_Opt_In: true, Discovery_Reference: 'SPK-1' },
+    FORM
+  );
+  assert.equal(body.get('LEADCF1'), 'Website: Guide Me, wording v1');
+  assert.equal(body.get('LEADCF57'), 'on');
+  // Discovery_Reference is not a field on the form, so it must never be sent (LEADCF1 is Consent_Source).
+  assert.equal(body.getAll('LEADCF1').length, 1);
+  const inputs = Object.values(WEBFORM_FIELDS);
+  assert.equal(new Set(inputs).size, inputs.length);
+});

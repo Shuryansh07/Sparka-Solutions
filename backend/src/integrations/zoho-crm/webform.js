@@ -12,7 +12,9 @@ export const WEBFORM_FIELDS = {
   Phone: 'Phone',
   Lead_Source: 'Lead Source',
   Description: 'Description',
-  Discovery_Reference: 'LEADCF1',
+  // LEADCF1 is Consent_Source (the wording version and time the customer agreed to). Discovery_Reference
+  // is not a field on the form or in Leads, so it is not sent: the reference stays in the portal receipt.
+  Consent_Source: 'LEADCF1',
   Discovery_Path: 'LEADCF2',
   Fleet_Size: 'LEADCF3',
   Discovery_Status: 'LEADCF5',
@@ -32,6 +34,8 @@ export const WEBFORM_FIELDS = {
   Best_Time_To_Reach: 'LEADCF19',
   Research_Ready: 'LEADCF53',
   Contact_Consent: 'LEADCF56',
+  // Separate explicit marketing consent; never inferred from an inquiry. Default unchecked in Zoho.
+  Marketing_Opt_In: 'LEADCF57',
 };
 
 // Fixed inputs every Zoho webform post needs. actionType is base64 for "Leads";

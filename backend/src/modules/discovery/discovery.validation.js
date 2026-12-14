@@ -3,6 +3,16 @@ import { EMAIL, PHONE, cleanText } from '../../core/validation.js';
 
 const ANSWER_STATUSES = ['answered', 'unsure', 'skipped'];
 
+export const ROUTES = ['guide', 'describe', 'talk'];
+
+// Saved-Discovery tokens are 32 hex characters (crypto.randomBytes(16)). Anything else is
+// treated as "not found", so a malformed token never reaches the data store.
+const TOKEN = /^[a-f0-9]{32}$/;
+export function assertToken(token) {
+  if (typeof token !== 'string' || !TOKEN.test(token)) throw new HttpError(404, 'Saved Discovery not found.');
+  return token;
+}
+
 export function cleanAnswers(input, library) {
   if (!input || typeof input !== 'object') return {};
   const byId = new Map(library.questions.map((q) => [q.id, q]));
@@ -35,7 +45,10 @@ export function cleanAnswers(input, library) {
 export function cleanOrganized(rawInput, library) {
   // Optional suggestions: null or any non-object means "none".
   const input = rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput) ? rawInput : {};
-  const interestOptions = library.questions.find((q) => q.id === 'interests').options;
+  // Picklist values must be options of the matching library question (they map onto CRM picklists).
+  const options = (id) => library.questions.find((q) => q.id === id)?.options || [];
+  const someOf = (values, id) => (Array.isArray(values) ? values.filter((v) => options(id).includes(v)) : []);
+  const oneOf = (value, id) => (options(id).includes(value) ? value : '');
   return {
     interests: someOf(input.interests, 'interests'),
     fleetSize: cleanText(input.fleetSize, 20),

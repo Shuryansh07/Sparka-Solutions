@@ -6,6 +6,7 @@ import { fieldBase } from '@/components/ui/input';
 import { Bubble, ChatHeader, Typing } from '@/features/chat/components/ChatBubbles';
 import ChipGroup from '@/shared/components/ChipGroup';
 import { cn } from '@/lib/utils';
+import ConsentFields from './ConsentFields';
 import { buildGuideSteps, formatAnswer, formatContact, validateContact } from '../lib/flow';
 import { useDiscoveryStore } from '../store/discovery.store';
 
@@ -397,7 +398,8 @@ export default function GuidedChat({ onClose, toggle }) {
           )}
           {current.kind === 'review' && (
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="spark" onClick={onSubmit} disabled={busy}>
+              <ConsentFields className="mb-1 w-full" />
+              <Button type="button" variant="spark" onClick={onSubmit} disabled={busy || !contact.consent}>
                 {busy ? <Loader2 className="animate-spin" /> : <Send />} Send to Sparka
               </Button>
               <Button

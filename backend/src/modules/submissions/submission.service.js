@@ -9,6 +9,10 @@ const ROUTE_LABEL = {
   chat: 'Chat Assistant',
 };
 
+// Version of the consent wording shown on the website forms. Bump it whenever that wording
+// changes, so every Lead records exactly which text the customer agreed to.
+export const CONSENT_WORDING = 'v1 (2026-12)';
+
 function newReference() {
   return `SPK-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 }
@@ -20,7 +24,10 @@ function formatValue(answer) {
 }
 
 // Plain-text recap shared by the confirmation screen and the CRM note.
-export function buildHeard({ route, answers = {}, narrative, organized, talk, chat, contact, readiness }, library) {
+export function buildHeard(
+  { route, answers = {}, narrative, organized, talk, chat, contact, readiness, createdAt },
+  library
+) {
   const lines = [`Route: ${ROUTE_LABEL[route]}`];
   if (readiness) lines.push(`Readiness: ${readiness}`);
 
@@ -50,15 +57,30 @@ export function buildHeard({ route, answers = {}, narrative, organized, talk, ch
   );
   if (contact.location) lines.push(`Location: ${contact.location}`);
   if (contact.bestTime) lines.push(`Best time: ${contact.bestTime}`);
+  // Consent and marketing are recorded separately, with the wording version and the time.
+  const consented = route === 'chat' || contact.consent;
+  lines.push(
+    `Consent to contact about this request: ${
+      consented ? `Yes (${ROUTE_LABEL[route]}, wording ${CONSENT_WORDING}, ${createdAt})` : 'No'
+    }`
+  );
+  lines.push(`Marketing opt-in: ${contact.marketingOptIn ? 'Yes' : 'No'}`);
   return lines;
 }
 
 export async function createSubmission(repo, data, library) {
+  const createdAt = new Date().toISOString();
   const submission = {
     reference: newReference(),
-    createdAt: new Date().toISOString(),
+    createdAt,
     ...data,
-    heard: buildHeard(data, library),
+    consent: {
+      contact: data.route === 'chat' || data.contact.consent === true,
+      marketingOptIn: data.contact.marketingOptIn === true,
+      wording: CONSENT_WORDING,
+      at: createdAt,
+    },
+    heard: buildHeard({ ...data, createdAt }, library),
     crm: { status: 'pending', leadId: null, error: null },
   };
   await repo.createSubmission(submission);

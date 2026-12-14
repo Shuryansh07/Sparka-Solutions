@@ -92,7 +92,8 @@ export function createChatTools({ repo, emit }) {
       if (!consent) return { error: 'consent_required' };
       let contact;
       try {
-        contact = cleanContact({ name, email: email ?? '', phone: phone ?? '', company: company ?? '' });
+        // `consent` is already true here: the visitor agreed to be contacted in the chat.
+        contact = cleanContact({ name, email: email ?? '', phone: phone ?? '', company: company ?? '', consent });
       } catch (err) {
         if (err instanceof HttpError) return { error: 'contact_required', details: err.details };
         throw err;

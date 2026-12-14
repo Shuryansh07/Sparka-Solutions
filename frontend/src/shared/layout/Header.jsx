@@ -1,10 +1,11 @@
-import { Menu } from 'lucide-react';
+import { ChevronDown, Compass, Headset, Menu, PenLine } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { DropdownMenu } from 'radix-ui';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { NAV_LINKS } from '../data/site';
+import { DISCOVERY_PATHS, NAV_LINKS } from '../data/site';
 import { useUiStore } from '../store/ui.store';
 import Brand from './Brand';
 
@@ -17,6 +18,74 @@ function useScrolled(threshold = 12) {
     return () => window.removeEventListener('scroll', onScroll);
   }, [threshold]);
   return scrolled;
+}
+
+// True while the homepage masthead (the big logo) is on screen, so the header logo can stay hidden.
+function useMastheadVisible() {
+  const [visible, setVisible] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const el = document.getElementById('masthead');
+    if (!el || !('IntersectionObserver' in window)) {
+      setVisible(false);
+      return undefined;
+    }
+    // The header is 72px tall and sticky: the masthead counts as visible until it scrolls under it.
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
+      rootMargin: '-72px 0px 0px 0px',
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [pathname]);
+  return visible;
+}
+
+const PATH_ICONS = { '/discovery/guide': Compass, '/discovery/describe': PenLine, '/discovery/talk': Headset };
+
+// "Find your solution" reveals the three equal Discovery entry routes.
+function FindSolutionMenu() {
+  const itemClass =
+    'flex items-start gap-3 rounded-lg px-3 py-2.5 text-white no-underline outline-none transition-colors data-[highlighted]:bg-white/10';
+  return (
+    <DropdownMenu.Root modal={false}>
+      <DropdownMenu.Trigger asChild>
+        <Button variant="spark" size="sm" className="hidden lg:inline-flex">
+          Find your solution <ChevronDown />
+        </Button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={10}
+          className="z-50 w-80 rounded-xl border border-white/10 bg-night/95 p-2 text-white shadow-[0_24px_60px_-20px_rgb(0_0_0/0.7)] backdrop-blur-2xl"
+        >
+          <DropdownMenu.Label className="px-3 pt-2 pb-1 text-xs font-medium text-white/50">
+            Three ways to begin, all equally welcome
+          </DropdownMenu.Label>
+          {DISCOVERY_PATHS.map((p) => {
+            const Icon = PATH_ICONS[p.to];
+            return (
+              <DropdownMenu.Item key={p.to} asChild>
+                <Link to={p.to} className={itemClass}>
+                  <Icon className="mt-0.5 size-5 shrink-0 text-spark" aria-hidden="true" />
+                  <span className="grid">
+                    <strong className="text-[15px] font-semibold">{p.label}</strong>
+                    <span className="text-[13px] text-white/60">{p.text}</span>
+                  </span>
+                </Link>
+              </DropdownMenu.Item>
+            );
+          })}
+          <DropdownMenu.Separator className="my-1 h-px bg-white/10" />
+          <DropdownMenu.Item asChild>
+            <Link to="/discovery" className={cn(itemClass, 'py-2 text-[13px] text-white/70')}>
+              Compare all three options
+            </Link>
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
 }
 
 function DesktopNav() {
@@ -123,6 +192,7 @@ function LazyMobileNav() {
 
 export default function Header() {
   const scrolled = useScrolled();
+  const mastheadVisible = useMastheadVisible();
 
   return (
     <header
@@ -155,12 +225,10 @@ export default function Header() {
         )}
       />
       <div className="container-page flex h-[72px] items-center justify-between gap-6">
-        <Brand />
+        <Brand className={cn('transition-opacity duration-300', mastheadVisible && 'invisible opacity-0')} />
         <DesktopNav />
         <div className="flex items-center gap-2">
-          <Button asChild variant="spark" size="sm" className="hidden lg:inline-flex">
-            <Link to="/discovery">Find your solution</Link>
-          </Button>
+          <FindSolutionMenu />
           <LazyMobileNav />
         </div>
       </div>

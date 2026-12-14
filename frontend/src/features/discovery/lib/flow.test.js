@@ -48,8 +48,11 @@ test('visibleAnswers drops answers to questions that are no longer shown', () =>
 });
 
 test('validateContact needs a name and an email or phone, and checks their format', () => {
-  assert.deepEqual(validateContact({ name: 'Pat', email: 'pat@x.co' }), {});
-  assert.deepEqual(validateContact({ name: 'Pat', phone: '555-010-0199' }), {});
+  assert.deepEqual(validateContact({ name: 'Pat', email: 'pat@x.co', consent: true }), {});
+  assert.deepEqual(validateContact({ name: 'Pat', phone: '555-010-0199', consent: true }), {});
+  // Consent to be contacted is required; the marketing opt-in never is.
+  assert.ok(validateContact({ name: 'Pat', email: 'pat@x.co' }).consent);
+  assert.equal(validateContact({ name: 'Pat', email: 'pat@x.co', consent: true, marketingOptIn: false }).marketingOptIn, undefined);
   assert.ok(validateContact({ email: 'pat@x.co' }).name);
   assert.ok(validateContact({ name: 'Pat' }).email);
   assert.ok(validateContact({ name: 'Pat', email: 'not-an-email' }).email);

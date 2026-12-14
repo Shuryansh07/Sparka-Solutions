@@ -11,6 +11,9 @@ const emptyContact = {
   location: '',
   preferredContact: '',
   bestTime: '',
+  // Consent to be contacted about this request (required), and a separate marketing opt-in.
+  consent: false,
+  marketingOptIn: false,
 };
 
 const initialData = () => ({
@@ -179,7 +182,8 @@ export const useDiscoveryStore = create(
         narrative: s.narrative,
         organized: s.organized,
         describeStage: s.describeStage,
-        contact: s.contact,
+        // Consent is never kept in the browser: the customer confirms it each time they send.
+        contact: { ...s.contact, consent: false, marketingOptIn: false },
         talk: s.talk,
         receipt: s.receipt,
       }),

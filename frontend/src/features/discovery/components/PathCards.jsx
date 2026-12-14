@@ -10,7 +10,7 @@ const PATHS = [
   {
     key: 'guide',
     icon: Compass,
-    meta: '3–5 questions, about 2–4 minutes',
+    meta: 'A few quick questions, about 2–4 minutes',
     text: 'Answer a few quick, adaptive questions. Skip anything or say “I’m not sure.”',
     cta: 'Start guided Discovery',
     featured: true, // the large card; dark by default
@@ -34,7 +34,7 @@ const PATHS = [
 const MotionLink = motion.create(Link);
 
 // A small, decorative glimpse of what a Guide Me question looks like.
-const PREVIEW_OPTIONS = ['Cameras & safety', 'GPS & telematics', 'Racks & upfitting', 'Not sure yet'];
+const PREVIEW_OPTIONS = ['Safety & visibility', 'Tracking', 'Equipment & upfitting', 'Not sure yet'];
 
 function QuestionPreview({ dark }) {
   return (
@@ -46,13 +46,13 @@ function QuestionPreview({ dark }) {
       )}
     >
       <div className={cn('mb-3 flex items-center justify-between text-xs', dark ? 'text-white/45' : 'text-muted-foreground')}>
-        <span>Question 1 of 4</span>
+        <span>Question 1</span>
         <span className={cn('h-1 w-24 overflow-hidden rounded-full', dark ? 'bg-white/10' : 'bg-foreground/10')}>
           <span className="block h-full w-1/4 rounded-full bg-spark" />
         </span>
       </div>
       <p className={cn('font-display text-[15px] font-semibold', dark ? 'text-white' : 'text-foreground')}>
-        What would you like help with?
+        What are you trying to accomplish for your fleet?
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         {PREVIEW_OPTIONS.map((o, i) => (

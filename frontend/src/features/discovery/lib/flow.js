@@ -65,5 +65,6 @@ export function validateContact(contact) {
   if (!contact.email?.trim() && !contact.phone?.trim()) {
     errors.email = errors.email || 'Add an email or phone number so we can reach you.';
   }
+  if (!contact.consent) errors.consent = 'Please confirm we may contact you about this request.';
   return errors;
 }

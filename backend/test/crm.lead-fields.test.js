@@ -132,3 +132,32 @@ test('long text is cut to the CRM field length', () => {
   const fields = buildLeadFields({ ...base, route: 'guide', answers: { budget: ok('x'.repeat(400)) } });
   assert.equal(fields.Budget_Range.length, 255);
 });
+
+test('contact consent and marketing opt-in are recorded separately and never inferred', () => {
+  const none = buildLeadFields({ ...base, route: 'guide', answers: {} });
+  assert.equal(none.Contact_Consent, undefined);
+  assert.equal(none.Marketing_Opt_In, undefined);
+
+  const consentOnly = buildLeadFields({ ...base, route: 'talk', contact: { ...base.contact, consent: true } });
+  assert.equal(consentOnly.Contact_Consent, true);
+  assert.equal(consentOnly.Marketing_Opt_In, undefined);
+
+  const both = buildLeadFields({
+    ...base,
+    route: 'guide',
+    answers: {},
+    contact: { ...base.contact, consent: true, marketingOptIn: true },
+    consent: { contact: true, marketingOptIn: true, wording: 'v1 (2026-12)', at: '2026-12-10T00:00:00.000Z' },
+  });
+  assert.equal(both.Marketing_Opt_In, true);
+  assert.equal(both.Consent_Source, 'Website: Guide Me, wording v1 (2026-12), 2026-12-10T00:00:00.000Z');
+});
+
+test('priorities and compatibility are kept with must-haves and constraints', () => {
+  const fields = buildLeadFields({
+    ...base,
+    route: 'guide',
+    answers: { priorities: ok(['Price', 'Reliability']), compatibility: ok('Must fit 2020 Transit') },
+  });
+  assert.equal(fields.Must_Haves_and_Constraints, 'Compatibility: Must fit 2020 Transit\n\nPriorities: Price, Reliability');
+});

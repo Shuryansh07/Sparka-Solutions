@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { NAV_LINKS } from '../data/site';
+import { DISCOVERY_PATHS, NAV_LINKS } from '../data/site';
 import { useUiStore } from '../store/ui.store';
 
 export default function MobileNav() {
@@ -40,12 +40,17 @@ export default function MobileNav() {
             </motion.div>
           ))}
         </nav>
-        <Button asChild variant="spark" size="lg" className="mt-6 w-full">
-          <Link to="/discovery" onClick={closeMenu}>
-            Find your solution
-          </Link>
-        </Button>
-        <p className="text-center text-sm text-white/55">Prefer a person? Choose “Let’s Talk” any time.</p>
+        <p className="mt-6 mb-2 text-xs font-medium text-white/50">Find your solution: three ways to begin</p>
+        <div className="grid gap-2">
+          {DISCOVERY_PATHS.map((p) => (
+            <Button key={p.to} asChild variant={p.to === '/discovery/guide' ? 'spark' : 'outline-light'} size="lg" className="w-full">
+              <Link to={p.to} onClick={closeMenu}>
+                {p.label}
+              </Link>
+            </Button>
+          ))}
+        </div>
+        <p className="mt-3 text-center text-sm text-white/55">Prefer a person? Choose “Let’s Talk” any time.</p>
       </SheetContent>
     </Sheet>
   );

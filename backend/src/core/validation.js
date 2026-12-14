@@ -18,6 +18,10 @@ export function cleanContact(rawInput, { required = true } = {}) {
     location: cleanText(input.location, 160),
     preferredContact: CONTACT_METHODS.includes(input.preferredContact) ? input.preferredContact : '',
     bestTime: cleanText(input.bestTime, 120),
+    // Consent to be contacted about this request, and a separate, optional marketing opt-in.
+    // Neither is ever inferred: only an explicit `true` counts.
+    consent: input.consent === true,
+    marketingOptIn: input.marketingOptIn === true,
   };
 
   const errors = {};
@@ -26,6 +30,7 @@ export function cleanContact(rawInput, { required = true } = {}) {
   if (required) {
     if (!contact.name) errors.name = 'Please tell us your name.';
     if (!contact.email && !contact.phone) errors.email = 'Add an email or phone number so we can reach you.';
+    if (!contact.consent) errors.consent = 'Please confirm we may contact you about this request.';
   }
   if (Object.keys(errors).length) throw new HttpError(422, 'Please check your contact details.', errors);
   return contact;
