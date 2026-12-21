@@ -20,26 +20,6 @@ function useScrolled(threshold = 12) {
   return scrolled;
 }
 
-// True while the homepage masthead (the big logo) is on screen, so the header logo can stay hidden.
-function useMastheadVisible() {
-  const [visible, setVisible] = useState(false);
-  const { pathname } = useLocation();
-  useEffect(() => {
-    const el = document.getElementById('masthead');
-    if (!el || !('IntersectionObserver' in window)) {
-      setVisible(false);
-      return undefined;
-    }
-    // The header is 72px tall and sticky: the masthead counts as visible until it scrolls under it.
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
-      rootMargin: '-72px 0px 0px 0px',
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [pathname]);
-  return visible;
-}
-
 const PATH_ICONS = { '/discovery/guide': Compass, '/discovery/describe': PenLine, '/discovery/talk': Headset };
 
 // "Find your solution" reveals the three equal Discovery entry routes.
@@ -192,7 +172,6 @@ function LazyMobileNav() {
 
 export default function Header() {
   const scrolled = useScrolled();
-  const mastheadVisible = useMastheadVisible();
 
   return (
     <header
@@ -225,7 +204,7 @@ export default function Header() {
         )}
       />
       <div className="container-page flex h-[72px] items-center justify-between gap-6">
-        <Brand className={cn('transition-opacity duration-300', mastheadVisible && 'invisible opacity-0')} />
+        <Brand />
         <DesktopNav />
         <div className="flex items-center gap-2">
           <FindSolutionMenu />

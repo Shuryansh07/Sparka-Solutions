@@ -3,7 +3,6 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useUiStore } from '../store/ui.store';
 import Footer from './Footer';
 import Header from './Header';
-import Masthead from './Masthead';
 
 // The assistant isn't needed for first paint, so load its code once the browser is idle.
 const ChatbotWidget = lazy(() => import('@/features/discovery/components/ChatbotWidget'));
@@ -39,7 +38,6 @@ function useScrollManagement() {
 }
 
 export default function SiteLayout() {
-  const { pathname } = useLocation();
   useScrollManagement();
   const idle = useWhenIdle();
 
@@ -51,7 +49,6 @@ export default function SiteLayout() {
       >
         Skip to content
       </a>
-      {pathname === '/' && <Masthead />}
       <Header />
       <main id="main">
         <Outlet />
