@@ -140,7 +140,7 @@ export default function Hero() {
         >
           <motion.img
             src="/images/hero-highway-1600.webp"
-            srcSet="/images/hero-highway-960.webp 960w, /images/hero-highway-1600.webp 1600w"
+            srcSet="/images/hero-highway-960.webp 960w, /images/hero-highway-1600.webp 1600w, /images/hero-highway-2000.webp 2000w"
             sizes="(min-width: 1280px) 1200px, 100vw"
             alt="A semi truck with its headlights on, driving toward the camera on an open highway at dusk"
             width="1600"
@@ -150,9 +150,9 @@ export default function Hero() {
             style={{ y: imgY }}
             className="absolute inset-x-0 -top-[10%] h-[120%] w-full object-cover object-[60%_55%]"
           />
-          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-night via-night/10 to-transparent" />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-night/55 via-transparent to-transparent" />
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="animate-glint absolute inset-y-0 -left-1/3 w-1/4 bg-gradient-to-r from-transparent via-white/12 to-transparent" />
+            <div className="animate-glint absolute inset-y-0 -left-1/3 w-1/4 bg-gradient-to-r from-transparent via-white/6 to-transparent" />
           </div>
           <figcaption className="absolute bottom-4 left-4 max-w-[calc(100%-2rem)] rounded-xl border border-white/15 bg-night/60 px-4 py-3 text-sm backdrop-blur-md md:bottom-8 md:left-8 md:px-5 md:py-4">
             <span className="block font-display text-base font-semibold text-white md:text-lg">
