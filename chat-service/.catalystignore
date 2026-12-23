@@ -1,0 +1,8 @@
+src/**
+test/**
+build.mjs
+.data/**
+app-config.example.json
+.gitignore
+node_modules/esbuild/**
+node_modules/@esbuild/**

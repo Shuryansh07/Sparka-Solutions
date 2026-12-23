@@ -2,13 +2,13 @@
   "appsail": [
     {
       "name": "sparka-api",
-      "source": "chat-api"
+      "source": "chat-service"
     }
   ],
   "slate": [
     {
       "name": "sparka-next",
-      "source": "web"
+      "source": "sparka-webapp"
     }
   ]
 }

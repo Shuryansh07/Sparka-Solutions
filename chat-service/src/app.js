@@ -1,14 +1,15 @@
 // The chat assistant's API, served from AppSail: it streams replies (Server-Sent Events) and
 // can run past Slate's ~30s request limit, which the Next.js app on Slate can't do.
-// Everything else it needs (catalog, submissions, CRM) is the shared code in src/server.
+// Everything else it needs (catalog, lead to CRM, rate limits) is the shared code in
+// sparka-webapp/src/server; build.mjs bundles it into dist/server.js.
 import express from 'express';
 import helmet from 'helmet';
-import { config } from '../src/server/config/index.js';
-import { HttpError } from '../src/server/core/http-error.js';
-import { checkRateLimit } from '../src/server/core/rate-limit.js';
-import { clientIp } from '../src/server/http/handler.js';
-import { getRepo } from '../src/server/http/repo.js';
-import { cleanHistory, runChat } from '../src/server/modules/chat/chat.service.js';
+import { config } from '../../sparka-webapp/src/server/config/index.js';
+import { HttpError } from '../../sparka-webapp/src/server/core/http-error.js';
+import { checkRateLimit } from '../../sparka-webapp/src/server/core/rate-limit.js';
+import { clientIp } from '../../sparka-webapp/src/server/http/handler.js';
+import { getRepo } from '../../sparka-webapp/src/server/http/repo.js';
+import { cleanHistory, runChat } from '../../sparka-webapp/src/server/modules/chat/chat.service.js';
 
 const UNAVAILABLE = 'The assistant is unavailable right now. You can still send us your details.';
 

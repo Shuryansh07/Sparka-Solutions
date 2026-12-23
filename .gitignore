@@ -5,9 +5,9 @@ dist/
 .env
 .env.*
 !.env.example
-backend/.data/
-# Holds secrets (OpenAI key). Copy backend/app-config.example.json and fill it in.
-backend/app-config.json
+**/.data/
+# Holds secrets (OpenAI key). Copy chat-service/app-config.example.json and fill it in.
+**/app-config.json
 .catalystrc
 .claude/settings.local.json
 *.log
@@ -16,3 +16,8 @@ docs/
 Sparka_CRM_and_Catalog_Specification.xlsx
 Sparka_Helios_Complete_Implementation_Handoff.docx
 Sparka_Homepage_Prototype_V7_Design_Reference.html
+.superpowers/
+context/
+# Old chat deploy folder, replaced by chat-service/
+chat-api/
+.vscode/

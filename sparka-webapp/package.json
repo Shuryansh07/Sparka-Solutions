@@ -2,7 +2,7 @@
   "name": "sparka-web",
   "version": "2.0.0",
   "private": true,
-  "description": "Sparka Solutions - Next.js site and API on Zoho Catalyst Slate (chat runs on AppSail)",
+  "description": "Sparka Solutions - Next.js site and API on Zoho Catalyst Slate (chat runs on AppSail, see ../chat-service)",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -11,8 +11,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --import ./test/helpers/register.mjs --test \"src/**/*.test.js\" \"test/**/*.test.js\"",
-    "build:chat": "node chat-service/build.mjs"
+    "test": "node --import ./test/helpers/register.mjs --test \"src/**/*.test.js\" \"test/**/*.test.js\""
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.4",
@@ -33,10 +32,5 @@
     "zcatalyst-sdk-node": "^3.4.0",
     "zod": "^4.6.7",
     "zustand": "^5.0.16"
-  },
-  "devDependencies": {
-    "esbuild": "^0.25.0",
-    "express": "^4.22.3",
-    "helmet": "^8.3.0"
   }
 }

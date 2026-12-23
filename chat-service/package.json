@@ -1,0 +1,27 @@
+{
+  "name": "sparka-chat-service",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Sparka chat assistant API on Catalyst AppSail (sparka-api). Shares server code with ../sparka-webapp.",
+  "type": "module",
+  "main": "dist/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node dist/server.js",
+    "test": "node --import ../sparka-webapp/test/helpers/register.mjs --test \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "axios": "^1.21.0",
+    "express": "^4.22.3",
+    "helmet": "^8.3.0",
+    "openai": "^7.55.0",
+    "zcatalyst-sdk-node": "^3.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
-import { fakeOpenAI, parseSse, textEvents, toolCallEvents } from './helpers/sse.js';
+import { fakeOpenAI, parseSse, textEvents, toolCallEvents } from '../../sparka-webapp/test/helpers/sse.js';
 
 process.env.STORE_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sparka-')), 'store.json');
 process.env.STORE_DRIVER = 'memory';
@@ -11,9 +11,9 @@ process.env.OPENAI_API_KEY = 'test-key';
 process.env.CHAT_MODEL = 'test-model';
 for (const key of ['ZOHO_WEBFORM_XNQSJSDP', 'ZOHO_WEBFORM_XMIWTLD']) process.env[key] = '';
 
-const { createChatApp: createApp } = await import('../chat-service/app.js');
-const { config, chatConfig } = await import('../src/server/config/index.js');
-const { setOpenAIForTests } = await import('../src/server/integrations/openai/client.js');
+const { createChatApp: createApp } = await import('../src/app.js');
+const { config, chatConfig } = await import('../../sparka-webapp/src/server/config/index.js');
+const { setOpenAIForTests } = await import('../../sparka-webapp/src/server/integrations/openai/client.js');
 
 let server;
 let base;
