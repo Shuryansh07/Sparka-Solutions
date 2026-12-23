@@ -37,9 +37,21 @@ test('empty values are left out', () => {
   assert.equal(body.has('Company'), false);
 });
 
-test('success is the redirect page or a 3xx; anything else fails', () => {
+// Real Zoho responses, checked 2026-12-23: a created Lead answers 200 with a page whose body has
+// data-wf-action="redirect-self" (handled by Zoho's CaptchaAlert.js); bad form tokens get a
+// 302 to https://www.zoho.com and create nothing.
+const CREATED = '<html><head><title>Zoho CRM - Webforms</title></head><body data-wf-action="redirect-self" data-wf-redirect-url="https://sparka-solution.onslate.com/"><script src="/crm/javascript/CaptchaAlert.js"></script></body></html>';
+
+test('success is the redirect-self page (current Zoho) or the old inline redirect', () => {
+  assert.equal(isWebformSuccess(200, CREATED), true);
   assert.equal(isWebformSuccess(200, '<script>window.location.assign("https://x/");</script>'), true);
-  assert.equal(isWebformSuccess(302, ''), true);
+});
+
+test('Zoho error actions, bad-token redirects and error statuses are failures', () => {
+  for (const action of ['captcha-hash-error', 'alert-postmsg', 'alert-back', 'blocked-site', 'mig-error']) {
+    assert.equal(isWebformSuccess(200, CREATED.replace('redirect-self', action)), false, action);
+  }
+  assert.equal(isWebformSuccess(302, ''), false);
   assert.equal(isWebformSuccess(200, '<html>Invalid webform</html>'), false);
   assert.equal(isWebformSuccess(500, 'error'), false);
 });

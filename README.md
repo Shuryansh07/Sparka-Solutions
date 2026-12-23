@@ -1,48 +1,35 @@
 # Sparka Solutions - Website & Discovery (Phase 1)
 
-React frontend on **Zoho Catalyst Slate** + Express API on **Zoho Catalyst AppSail**.
+Next.js 15 site and API on **Zoho Catalyst Slate**, plus the chat assistant on **Zoho Catalyst AppSail**
+(Slate buffers streamed responses, so chat needs AppSail).
 
 ```
 sparka/
-├── catalyst.json            Catalyst project config (Slate app + AppSail service)
-├── frontend/                React + Vite + React Router + Zustand + Axios  →  Slate
-│   ├── public/images/       Brand logo and fleet photography (from the V7 prototype)
-│   └── src/
-│       ├── app/             Router
-│       ├── shared/          api/ (axios client) · layout/ · components/ · store/ · styles/ · data/
-│       └── features/
-│           ├── home/        Landing page sections
-│           ├── solutions/   Solutions & approach
-│           ├── discovery/   Three-path Discovery: api/ · store/ · lib/ · components/ · pages/
-│           ├── contact/     Contact & consultation
-│           ├── legal/       Privacy / Terms placeholders
-│           └── not-found/
-└── backend/                 Express  →  AppSail
-    ├── app-config.json      AppSail runtime config
-    └── src/
-        ├── config/          Environment config
-        ├── core/            Errors, validation, middleware (rate limit, admin auth, error handler)
-        ├── repositories/    memory (local JSON file) | catalyst (Data Store)
-        ├── integrations/    zoho-crm/  Lead via the Zoho Web-to-Lead form on every submission
-        └── modules/
-            ├── discovery/   Approved question library, organize, submit
-            ├── consultation/ "Let's Talk" requests
-            ├── submissions/ Shared reference numbers, "Here's what we heard", CRM sync & retry
-            ├── admin/       List submissions / retry failed CRM syncs (x-admin-key)
-            └── health/
+├── catalyst.json            Catalyst project config (Slate app sparka-next + AppSail service sparka-api)
+├── web/                     Next.js 15 (App Router) site and API  →  Slate "sparka-next"
+│   ├── public/images/       Brand logo and fleet photography
+│   ├── src/
+│   │   ├── app/             Pages, plus api/ route handlers
+│   │   ├── features/        home · solutions · discovery · contact · legal · not-found (UI)
+│   │   ├── shared/          api/ (axios client) · router/ · layout/ · components/ · store/ · styles/
+│   │   └── server/          Server-only code used by the API routes and chat
+│   │       ├── config/ · core/ (errors, validation, rate limit, admin auth) · http/ (route handler)
+│   │       ├── repositories/ memory (local JSON file) | catalyst (Data Store: drafts, products, rate limits)
+│   │       ├── integrations/ zoho-crm/ (Web-to-Lead form) · openai/
+│   │       └── modules/     discovery · consultation · submissions · products · chat
+│   ├── chat-service/        Express app for chat; `npm run build:chat` bundles it into chat-api/server.js
+│   └── test/                node:test suite (`npm test`)
+└── chat-api/                Deploy folder for AppSail "sparka-api" (server.js is generated, gitignored)
 ```
 
 ## Run locally
 
 ```bash
-# API  (http://localhost:9000)
-cd backend && cp .env.example .env && npm install && npm run dev
-
-# Web  (http://localhost:5173, proxies /api to :9000)
-cd frontend && npm install && npm run dev
+cd web && npm install && npm run dev      # http://localhost:3000
 ```
 
-Without Zoho credentials, submissions are stored in `backend/.data/store.json` and CRM sync is marked `skipped`.
+All settings live in one file, `web/.env` (gitignored). For local testing set `STORE_DRIVER=memory` and leave
+the `ZOHO_WEBFORM_*` keys blank, so no Lead reaches Zoho CRM (CRM sync is then `skipped`).
 
 ## API
 
@@ -53,12 +40,13 @@ Without Zoho credentials, submissions are stored in `backend/.data/store.json` a
 | POST | `/api/discovery/organize` | Organize free text into suggested fields (customer confirms) |
 | POST | `/api/discovery/submissions` | Submit Guide Me / Describe |
 | POST | `/api/consultations` | Let's Talk request |
-| GET | `/api/admin/submissions?crmStatus=failed` | Failed-sync visibility (header `x-admin-key`) |
-| POST | `/api/admin/submissions/:reference/retry-crm` | Retry CRM sync |
-| GET | `/api/chat/status` | Whether the product assistant is configured (`{ enabled }`) |
-| POST | `/api/chat` | Product assistant: send `{ messages }`, receive a Server-Sent Events stream (`text`, `products`, `lead`, `error`, `done`) |
+| GET | `/api/chat/status` | Whether the product assistant is configured (`{ enabled }`) (AppSail) |
+| POST | `/api/chat` | Product assistant: send `{ messages }`, receive a Server-Sent Events stream (`text`, `products`, `lead`, `error`, `done`) (AppSail) |
 | GET | `/api/admin/products` | Full product catalog (header `x-admin-key`) |
 | POST | `/api/admin/products/import` | Import or update up to 500 products by SKU (header `x-admin-key`) |
+
+Submissions are not stored: each one is sent straight to Zoho CRM. If Zoho does not take the Lead, the
+customer gets `424` with a message to try again (Slate replaces the body of every 5xx response).
 
 ## Product assistant
 
@@ -67,11 +55,10 @@ The chat widget's **Ask a question** mode is an AI assistant that searches the p
 - **Powered by** OpenAI's Responses API with `store: false` (chats are not kept on OpenAI's side). Set `OPENAI_API_KEY` and `CHAT_MODEL` (an OpenAI model ID from your account's model list). Chat stays off until both are set; `CHAT_ENABLED=false` switches it off. To change model, change `CHAT_MODEL` and restart; if a non-reasoning model rejects requests, set `CHAT_ENCRYPTED_REASONING=false`.
 - **No prices, by design.** Products have no price field and the assistant is instructed never to quote prices or estimates, matching the rule below.
 - **Limits:** 1,000 characters per message, the last 20 messages of history, 6 model calls per turn, 20 messages per 10 minutes per IP.
-- **Live check:** with the API running and your key set, `node backend/scripts/chat-smoke.mjs` asks five fixed questions (it calls the real model and costs a little) so you can check the answers by eye.
 
 ### Product catalog
 
-Locally, the catalog starts from placeholder products in `backend/src/modules/products/data/products.seed.json`. In production, create a Data Store table **`Products`** with columns `sku` (varchar 64, unique), `category` (varchar 60), `active` (boolean) and `payload` (text), then import real products:
+Locally, the catalog starts from placeholder products in `web/src/server/modules/products/data/products.seed.json`. In production, create a Data Store table **`Products`** with columns `sku` (varchar 64, unique), `category` (varchar 60), `active` (boolean) and `payload` (text), then import real products:
 
 ```bash
 curl -X POST "$API/api/admin/products/import" \
@@ -88,20 +75,22 @@ curl -X POST "$API/api/admin/products/import" \
 
 ## Deploy to Catalyst
 
-1. `npm i -g zcatalyst-cli`, then `catalyst login` and `catalyst init` in this folder (select the project).
-2. **AppSail**: `catalyst appsail:add` pointing to `backend/` (Node.js, Catalyst-managed runtime). Copy `backend/app-config.example.json` to `backend/app-config.json` and fill in the secrets; `app-config.json` is gitignored and must never be committed. In the console, set env vars from `backend/.env.example` (`STORE_DRIVER=catalyst`, Zoho credentials, `ADMIN_API_KEY`, and for the assistant `OPENAI_API_KEY` + `CHAT_MODEL`). After the first deploy, check that chat replies stream word by word through AppSail (the API sends `X-Accel-Buffering: no`).
-3. **Data Store**: create tables `Submissions` (reference, route, payload, crm_status, crm_lead_id, crm_error) and `Products` (sku, category, active, payload). See `backend/src/repositories/catalyst.repository.js`.
-4. **Slate**: `catalyst slate:link` pointing to `frontend/` (React + Vite, build command `npm run build`, output `dist`). Set `VITE_API_BASE_URL=<AppSail URL>/api`. Configure SPA fallback to `index.html`.
-5. `catalyst deploy`.
-
-The Catalyst CLI may rewrite `catalyst.json` and generate Slate's `cli-config.json` when you link. Keep what it generates.
+1. `npm i -g zcatalyst-cli`, then `catalyst login` in this folder.
+2. **Data Store**: create tables `Products` (sku, category, active, payload), `DiscoveryDrafts` (token, expires_at,
+   payload) and `RateLimits` (limit_key, expires_at, count). See `web/src/server/repositories/catalyst.repository.js`.
+3. **Site (Slate)**: set the variables from `web/.env` as Environment Variables on the `sparka-next` app
+   (`STORE_DRIVER=catalyst`, Zoho webform keys, `ADMIN_API_KEY`, `NEXT_PUBLIC_CHAT_API_BASE=<AppSail URL>/api`), then
+   `catalyst deploy slate sparka-next`.
+4. **Chat (AppSail)**: `cd web && npm run build:chat`, then from `chat-api/` run `catalyst deploy --only appsail:sparka-api`.
+   `chat-api/app-config.json` holds the AppSail env vars (`OPENAI_API_KEY`, `CHAT_MODEL`, Zoho webform keys, ...);
+   it is gitignored and must never be committed. Each deploy replaces the live env vars with it.
 
 ## Zoho CRM
 
-Leads are created through the Zoho CRM **Web-to-Lead form** (no API credentials). Set `ZOHO_WEBFORM_XNQSJSDP` and `ZOHO_WEBFORM_XMIWTLD` from the hidden inputs of the generated form code; leave them blank to skip CRM. Zoho only saves fields that are on the webform: when you add fields in the webform builder, regenerate the code and add each input name to `WEBFORM_FIELDS` in `backend/src/integrations/zoho-crm/webform.js` (the Lead values are built in `crm.service.js` and `lead-fields.js`). The webform cannot create Notes or Tasks, and does not return the Lead ID; use a CRM workflow rule on new website Leads to create the representative task.
+Leads are created through the Zoho CRM **Web-to-Lead form** (no API credentials). Set `ZOHO_WEBFORM_XNQSJSDP` and `ZOHO_WEBFORM_XMIWTLD` from the hidden inputs of the generated form code; leave them blank to skip CRM. Zoho only saves fields that are on the webform: when you add fields in the webform builder, regenerate the code and add each input name to `WEBFORM_FIELDS` in `web/src/server/integrations/zoho-crm/webform.js` (the Lead values are built in `crm.service.js` and `lead-fields.js`). The webform cannot create Notes or Tasks, and does not return the Lead ID; use a CRM workflow rule on new website Leads to create the representative task.
 
 ## Notes
 
 - The website never sends estimates or proposals. A representative recaps with the customer first (set up a CRM workflow rule on new website Leads to create that task).
-- To change the question library (`backend/src/modules/discovery/data/question-library.json`), management must approve it. Guide Me asks at most 7 questions plus optional extended ones.
+- To change the question library (`web/src/server/modules/discovery/data/question-library.json`), management must approve it. Guide Me asks at most 7 questions plus optional extended ones.
 - The fleet photos came from the prototype and are low resolution. Replace them with final photography before launch.

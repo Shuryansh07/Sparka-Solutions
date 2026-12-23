@@ -11,9 +11,9 @@ const state = load();
 
 function load() {
   try {
-    return { submissions: {}, products: {}, drafts: {}, ...JSON.parse(fs.readFileSync(dataFile, 'utf8')) };
+    return { products: {}, drafts: {}, ...JSON.parse(fs.readFileSync(dataFile, 'utf8')) };
   } catch {
-    return { submissions: {}, products: {}, drafts: {} };
+    return { products: {}, drafts: {} };
   }
 }
 
@@ -71,23 +71,6 @@ export const memoryRepository = {
     return { inserted, updated };
   },
 
-  async createSubmission(submission) {
-    state.submissions[submission.reference] = submission;
-    persist();
-    return submission;
-  },
-
-  async getSubmission(reference) {
-    return state.submissions[reference] || null;
-  },
-
-  async updateSubmission(reference, patch) {
-    if (!state.submissions[reference]) return null;
-    state.submissions[reference] = { ...state.submissions[reference], ...patch };
-    persist();
-    return state.submissions[reference];
-  },
-
   async createDraft(draft) {
     state.drafts[draft.token] = draft;
     persist();
@@ -105,9 +88,4 @@ export const memoryRepository = {
     return state.drafts[token];
   },
 
-  async listSubmissions({ crmStatus } = {}) {
-    return Object.values(state.submissions)
-      .filter((s) => !crmStatus || s.crm.status === crmStatus)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  },
 };

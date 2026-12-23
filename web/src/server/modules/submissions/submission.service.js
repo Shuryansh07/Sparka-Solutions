@@ -68,7 +68,9 @@ export function buildHeard(
   return lines;
 }
 
-export async function createSubmission(repo, data, library) {
+// Leads go straight to Zoho CRM through the Web-to-Lead form; nothing is kept in the
+// Data Store. If Zoho does not take the lead, the customer is told so they can try again.
+export async function createSubmission(data, library) {
   const createdAt = new Date().toISOString();
   const submission = {
     reference: newReference(),
@@ -81,22 +83,13 @@ export async function createSubmission(repo, data, library) {
       at: createdAt,
     },
     heard: buildHeard({ ...data, createdAt }, library),
-    crm: { status: 'pending', leadId: null, error: null },
   };
-  await repo.createSubmission(submission);
 
   const crm = await syncSubmissionToCrm(submission);
-  await repo.updateSubmission(submission.reference, { crm });
+  if (crm.status === 'failed') {
+    throw new HttpError(424, "We couldn't send your request right now. Please try again in a moment.");
+  }
   return { ...submission, crm };
-}
-
-export async function retryCrmSync(repo, reference) {
-  const submission = await repo.getSubmission(reference);
-  if (!submission) throw new HttpError(404, 'Submission not found.');
-  if (submission.crm.status === 'synced') return submission;
-
-  const crm = await syncSubmissionToCrm(submission);
-  return repo.updateSubmission(reference, { crm });
 }
 
 export const publicReceipt = (s) => ({

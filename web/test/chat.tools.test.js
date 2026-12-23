@@ -12,16 +12,13 @@ const PRODUCTS = [
 ];
 
 function setup() {
-  const submissions = [];
   const repo = {
     listProducts: async () => PRODUCTS,
-    createSubmission: async (s) => (submissions.push(s), s),
-    updateSubmission: async (_ref, patch) => patch,
   };
   const events = [];
   const tools = createChatTools({ repo, emit: (event, data) => events.push([event, data]) });
   const run = async (name, args) => JSON.parse(await tools.execute(name, typeof args === 'string' ? args : JSON.stringify(args)));
-  return { tools, run, events, submissions };
+  return { tools, run, events };
 }
 
 const SEARCH = { query: 'dash cam', category: null, vehicleType: null, limit: null };
@@ -84,27 +81,23 @@ test('unknown tool returns {error: unknown_tool}', async () => {
 });
 
 test('request_follow_up rejects missing consent', async () => {
-  const { run, submissions } = setup();
+  const { run, events } = setup();
   assert.deepEqual(await run('request_follow_up', { ...LEAD, consent: false }), { error: 'consent_required' });
-  assert.equal(submissions.length, 0);
+  assert.equal(events.filter(([e]) => e === 'lead').length, 0);
 });
 
 test('request_follow_up rejects invalid contact', async () => {
-  const { run, submissions } = setup();
+  const { run, events } = setup();
   const out = await run('request_follow_up', { ...LEAD, email: null, phone: null });
   assert.equal(out.error, 'contact_required');
-  assert.equal(submissions.length, 0);
+  assert.equal(events.filter(([e]) => e === 'lead').length, 0);
 });
 
-test('request_follow_up creates a chat submission', async () => {
-  const { run, submissions, events } = setup();
+// What the chat lead contains is covered in submission.service.test.js.
+test('request_follow_up sends a chat lead and reports its reference', async () => {
+  const { run, events } = setup();
   const out = await run('request_follow_up', LEAD);
   assert.match(out.reference, /^SPK-[0-9A-F]{6}$/);
-  assert.equal(submissions.length, 1);
-  assert.equal(submissions[0].route, 'chat');
-  assert.ok(submissions[0].heard.some((l) => l === 'Summary: Wants dash cams for 30 vans'));
-  assert.ok(submissions[0].heard.some((l) => l === 'Products discussed: CAM-1'));
-  assert.ok(submissions[0].heard[0].includes('Chat Assistant'));
   assert.deepEqual(events.at(-1), ['lead', { reference: out.reference }]);
 });
 

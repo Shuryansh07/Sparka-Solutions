@@ -54,9 +54,12 @@ export function toWebformBody(record, { xnQsjsdp, xmIwtLD, returnUrl }) {
   return body;
 }
 
-// On success Zoho answers 200 with a page that redirects to returnURL (or a 3xx redirect).
-// Anything else (error page, captcha, 4xx/5xx) means the Lead was not created.
+// A created Lead answers 200 with a page that redirects to returnURL: today a body with
+// data-wf-action="redirect-self" (Zoho's CaptchaAlert.js does the redirect), formerly an inline
+// window.location.assign. Zoho's other actions are errors, and bad form tokens answer with a
+// 302 to zoho.com, so any 3xx, error status or other page means the Lead was not created.
 export function isWebformSuccess(status, html) {
-  if (status >= 300 && status < 400) return true;
-  return status === 200 && typeof html === 'string' && html.includes('window.location.assign');
+  if (status !== 200 || typeof html !== 'string') return false;
+  return /data-wf-action=["']redirect-self["']/.test(html) || html.includes('window.location.assign');
 }
+

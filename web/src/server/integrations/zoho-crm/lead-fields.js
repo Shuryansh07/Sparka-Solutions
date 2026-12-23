@@ -57,7 +57,7 @@ export const zohoDateTime = (iso) => iso.replace(/\.\d+/, '').replace(/Z$/, '+00
 
 export function buildLeadFields(submission) {
   const { route, talk, chat, narrative, readiness } = submission;
-  // Stored submissions use null (not undefined) for parts a route does not have, e.g. organized on guide.
+  // Submissions use null (not undefined) for parts a route does not have, e.g. organized on guide.
   const answers = submission.answers || {};
   const organized = submission.organized || {};
   const contact = submission.contact || {};

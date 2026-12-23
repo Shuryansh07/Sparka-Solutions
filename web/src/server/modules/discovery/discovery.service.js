@@ -88,7 +88,7 @@ export async function organizeText(text, { extract = extractLeadFields } = {}) {
   return shape(organize(clean));
 }
 
-export async function submitDiscovery(repo, body = {}) {
+export async function submitDiscovery(body = {}) {
   const route = body.route;
   if (route !== 'guide' && route !== 'describe') throw new HttpError(422, 'Unknown Discovery route.');
 
@@ -104,5 +104,5 @@ export async function submitDiscovery(repo, body = {}) {
   }
   data.readiness = readinessOf(data);
 
-  return createSubmission(repo, data, library);
+  return createSubmission(data, library);
 }

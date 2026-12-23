@@ -32,7 +32,7 @@ function Check({ checked, onChange, error, children, dark }) {
 
 // Consent to be contacted about this request is required to send. Marketing is a separate,
 // optional opt-in: a request for a reply is never treated as permission for campaigns.
-// If this wording changes, bump CONSENT_WORDING in backend/src/modules/submissions/submission.service.js
+// If this wording changes, bump CONSENT_WORDING in web/src/server/modules/submissions/submission.service.js
 // so each Lead records which text the customer agreed to.
 export default function ConsentFields({ className, dark = false }) {
   const consent = useDiscoveryStore((s) => s.contact.consent);

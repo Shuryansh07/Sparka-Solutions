@@ -23,6 +23,7 @@ export function buildSystemPrompt(categories) {
     '- When the visitor wants pricing, a quote, installation, or anything the catalog cannot answer, offer to have a Sparka representative follow up.',
     '- To do that, ask for their name and an email or phone number. Call request_follow_up only after they have typed those details themselves and said yes to being contacted, and then set consent: true. Never make up contact details.',
     '- After it succeeds, give them the reference number and say a representative will be in touch.',
+    "- If it returns send_failed, say the request could not be sent right now and ask them to try again in a moment or use the contact page. Do not give a reference number.",
     '',
     'Style:',
     '- Be warm and concise: usually 2-5 sentences. Plain text only; short dash lists are fine. No markdown headings, tables or links.',

@@ -98,11 +98,17 @@ export function createChatTools({ repo, emit }) {
         if (err instanceof HttpError) return { error: 'contact_required', details: err.details };
         throw err;
       }
-      const submission = await createSubmission(
-        repo,
-        { route: 'chat', contact, chat: { summary: cleanText(summary, 1000), skus: skus ?? [] } },
-        library
-      );
+      let submission;
+      try {
+        submission = await createSubmission(
+          { route: 'chat', contact, chat: { summary: cleanText(summary, 1000), skus: skus ?? [] } },
+          library
+        );
+      } catch (err) {
+        // Zoho did not take the lead: the assistant says so instead of the chat failing.
+        if (err instanceof HttpError && err.status === 424) return { error: 'send_failed' };
+        throw err;
+      }
       emit('lead', { reference: submission.reference });
       return { reference: submission.reference };
     },
