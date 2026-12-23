@@ -13,7 +13,7 @@ import Notice from '@/shared/components/Notice';
 import ContactFields from '../components/ContactFields';
 import DiscoveryShell from '../components/DiscoveryShell';
 import VoiceButton from '../components/VoiceButton';
-import { FLEET_SIZES, INSTALLATION_IN_NOTES, TIMINGS, validateContact } from '../lib/flow';
+import { INSTALLATION_IN_NOTES, optionsOf, validateContact } from '../lib/flow';
 import { useDiscoveryStore } from '../store/discovery.store';
 
 const stage = {

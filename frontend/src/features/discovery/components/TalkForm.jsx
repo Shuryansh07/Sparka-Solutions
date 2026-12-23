@@ -91,7 +91,7 @@ export default function TalkForm() {
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-[13px] text-muted-foreground" aria-live="polite">
-              {voiceError ? <span className="font-medium text-destructive">{voiceError}</span> : 'Prefer to talk? Hold the button and speak.'}
+              {voiceError ? <span className="font-medium text-destructive">{voiceError}</span> : 'Prefer to talk? Tap the mic, speak, then tap again to stop.'}
             </p>
             <DictationButton
               disabled={busy}

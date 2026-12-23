@@ -1,6 +1,6 @@
 // Speech-to-text for the "I'll Tell You What I Need" path: the browser records the customer
-// while they hold the mic button and uploads the raw audio; we return the transcript, which
-// the page adds to the notes before organizing them.
+// between two taps of the mic button and uploads the raw audio; we return the transcript,
+// which the page adds to the notes before organizing them.
 
 import { toFile } from 'openai';
 import { config } from '../../config/index.js';
@@ -32,7 +32,7 @@ export async function transcribeAudio(buffer, contentType, { client = getOpenAI(
   const ext = AUDIO_TYPES[type];
   if (!ext) throw new HttpError(415, 'Unsupported audio format.');
   if (!Buffer.isBuffer(buffer) || buffer.length < MIN_AUDIO_BYTES) {
-    throw new HttpError(422, 'That recording was too short. Hold the button while you speak.');
+    throw new HttpError(422, 'That recording was too short. Tap the mic, speak, then tap again to stop.');
   }
 
   const result = await client.audio.transcriptions.create(

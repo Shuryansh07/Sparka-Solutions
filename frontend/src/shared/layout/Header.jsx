@@ -176,33 +176,11 @@ export default function Header() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-40 isolate text-white backdrop-blur-2xl backdrop-saturate-[1.8] transition-[background-color,box-shadow] duration-500',
-        // Inset top highlight + soft drop shadow give the pane its "glass edge".
-        scrolled
-          ? 'bg-night/65 shadow-[inset_0_1px_0_rgb(255_255_255/0.10),0_12px_40px_-16px_rgb(0_0_0/0.55)]'
-          : 'bg-night/90 shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]'
+        // V7 palette: solid deep teal bar with a muted teal rule underneath.
+        'sticky top-0 z-40 isolate border-b border-[#375156] bg-night text-white transition-shadow duration-500',
+        scrolled && 'shadow-[0_12px_40px_-16px_rgb(0_0_0/0.55)]'
       )}
     >
-      {/* Frosted sheen: a light wash fading down, plus tinted glows refracting through the pane */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-white/[0.07] via-white/2 to-transparent"
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden mask-[linear-gradient(to_bottom,black,transparent)]"
-      >
-        <span className="absolute -top-16 left-[12%] h-32 w-72 rounded-full bg-primary/25 blur-3xl" />
-        <span className="absolute -top-20 right-[10%] h-32 w-64 rounded-full bg-spark/10 blur-3xl" />
-      </span>
-      {/* Hairline bottom edge that catches the light in the middle */}
-      <span
-        aria-hidden="true"
-        className={cn(
-          'pointer-events-none absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-transparent via-white/25 to-transparent transition-opacity duration-500',
-          scrolled ? 'opacity-100' : 'opacity-60'
-        )}
-      />
       <div className="container-page flex h-[72px] items-center justify-between gap-6">
         <Brand />
         <DesktopNav />

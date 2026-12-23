@@ -13,7 +13,7 @@ export function appendTranscript(current, text, { multiline = true, maxLength } 
 }
 
 /**
- * Hold-to-talk for a free-text answer: records, transcribes via /discovery/transcribe, then
+ * Tap-to-talk for a free-text answer: records, transcribes via /discovery/transcribe, then
  * hands the text to onText. Unlike the Describe page, it never submits; the user reviews the
  * text in the field first. Errors (mic blocked, too short, transcription failed) go to onError.
  */

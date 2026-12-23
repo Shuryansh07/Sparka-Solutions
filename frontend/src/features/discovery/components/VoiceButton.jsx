@@ -1,11 +1,11 @@
-import { Loader2, Mic } from 'lucide-react';
+import { Loader2, Mic, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const MAX_SECONDS = 120;
-const TAP_HINT = 'Hold the button down while you speak, then let go.';
 const MIN_MS = 600;
+const TOO_SHORT = 'That recording was too short. Tap the mic, speak, then tap again to stop.';
 // First format the browser can record wins (Chrome/Firefox: webm/opus, Safari: mp4).
 const MIME_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
 
@@ -17,36 +17,40 @@ const pickMimeType = () => MIME_TYPES.find((t) => MediaRecorder.isTypeSupported(
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 /**
- * Hold-to-talk button. Records while pressed (pointer or Space/Enter), then hands the audio
- * Blob to onRecorded. `busy` shows the transcribing state; errors go to onError.
+ * Tap-to-talk button: the first tap starts recording, the second tap stops it and hands the
+ * audio Blob to onRecorded. Recording also stops by itself after MAX_SECONDS. `busy` shows the
+ * transcribing state; errors go to onError.
  * `compact` renders a 44px mic button (for chat composers) that only shows the timer while recording.
  */
 export default function VoiceButton({ onRecorded, onError, busy = false, disabled = false, compact = false, className }) {
   const [recording, setRecording] = useState(false);
+  const [starting, setStarting] = useState(false); // waiting for the mic (or the permission prompt)
   const [seconds, setSeconds] = useState(0);
   const rec = useRef(null); // { recorder, stream, chunks, startedAt, timer }
-  const held = useRef(false); // true between press and release
+  const alive = useRef(true);
 
-  useEffect(() => () => stop(true), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      stop(true);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!supported()) return null;
 
   async function start() {
-    held.current = true;
+    setStarting(true);
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      held.current = false;
+      setStarting(false);
       onError?.('Microphone access was blocked. Allow it in your browser, or type your notes instead.');
       return;
     }
-    // Released before the mic was ready (a quick tap, or while answering the permission prompt).
-    if (!held.current) {
-      stream.getTracks().forEach((t) => t.stop());
-      onError?.(TAP_HINT);
-      return;
-    }
+    // Left the page while the permission prompt was open.
+    if (!alive.current) return stream.getTracks().forEach((t) => t.stop());
 
     const mimeType = pickMimeType();
     const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -60,54 +64,42 @@ export default function VoiceButton({ onRecorded, onError, busy = false, disable
       if (elapsed >= MAX_SECONDS) stop();
     }, 250);
     rec.current = { recorder, stream, chunks, startedAt, timer };
+    onError?.(null);
     setSeconds(0);
+    setStarting(false);
     setRecording(true);
   }
 
   function stop(discard = false) {
-    held.current = false;
     const r = rec.current;
     if (!r) return;
     rec.current = null;
     clearInterval(r.timer);
-    setRecording(false);
+    if (alive.current) setRecording(false);
     const tooShort = Date.now() - r.startedAt < MIN_MS;
     r.recorder.onstop = () => {
       r.stream.getTracks().forEach((t) => t.stop());
       if (discard) return;
-      if (tooShort) return onError?.(TAP_HINT);
+      if (tooShort) return onError?.(TOO_SHORT);
       const type = (r.recorder.mimeType || 'audio/webm').split(';')[0];
       onRecorded(new Blob(r.chunks, { type }));
     };
     if (r.recorder.state !== 'inactive') r.recorder.stop();
   }
 
-  const press = (e) => {
-    if (disabled || busy || recording) return;
-    e.preventDefault();
-    // Keep receiving pointerup even if the finger/cursor slides off the button.
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      /* not an active pointer (e.g. synthetic event); release still works on the button */
-    }
+  const toggle = () => {
+    if (recording) return stop();
+    if (disabled || busy || starting) return;
     start();
   };
-  const release = () => held.current && stop();
-  const keyDown = (e) => {
-    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && !recording && !busy && !disabled) {
-      e.preventDefault();
-      start();
-    }
-  };
-  const keyUp = (e) => {
-    if (e.key === ' ' || e.key === 'Enter') {
-      e.preventDefault();
-      release();
-    }
-  };
 
-  const label = busy ? 'Transcribing…' : recording ? `Recording ${clock(seconds)} · release to send` : 'Hold to talk';
+  const label = busy
+    ? 'Transcribing…'
+    : recording
+      ? `Recording ${clock(seconds)} · tap to stop`
+      : starting
+        ? 'Starting mic…'
+        : 'Tap to record';
   const compactLabel = recording ? clock(seconds) : null;
 
   return (
@@ -115,30 +107,28 @@ export default function VoiceButton({ onRecorded, onError, busy = false, disable
       type="button"
       size={compact ? 'default' : 'lg'}
       variant="outline"
-      disabled={disabled || busy}
+      // Stays enabled while recording so the second tap can always stop it.
+      disabled={!recording && (disabled || busy || starting)}
       aria-pressed={recording}
-      aria-label={recording ? 'Recording, release to send' : 'Hold to talk: record your notes by voice'}
-      onPointerDown={press}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onKeyDown={keyDown}
-      onKeyUp={keyUp}
-      onContextMenu={(e) => e.preventDefault()}
-      title={compact && !recording && !busy ? 'Hold to talk' : undefined}
+      aria-label={recording ? `Recording ${clock(seconds)}, tap to stop` : 'Tap to record your notes by voice'}
+      onClick={toggle}
+      title={compact && !recording && !busy ? 'Tap to record' : undefined}
       className={cn(
-        'touch-none select-none',
+        'select-none',
         compact && 'h-11 min-w-11 shrink-0 gap-1.5 px-3 has-[>svg]:px-3',
         recording && 'border-destructive bg-destructive/10 text-destructive hover:bg-destructive/10',
         className
       )}
     >
-      {busy ? (
+      {busy || starting ? (
         <Loader2 className="animate-spin" />
-      ) : (
+      ) : recording ? (
         <span className="relative flex">
-          {recording && <span className="absolute inset-0 animate-ping rounded-full bg-destructive/40" />}
-          <Mic className="relative" />
+          <span className="absolute inset-0 animate-ping rounded-full bg-destructive/40" />
+          <Square className="relative fill-current" />
         </span>
+      ) : (
+        <Mic />
       )}
       {compact ? (
         compactLabel && <span className="tabular-nums">{compactLabel}</span>

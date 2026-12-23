@@ -95,7 +95,8 @@ export const useDiscoveryStore = create(
         }
       },
 
-      // Hold-to-talk: transcribe the recording, add it to the notes, then organize as usual.
+      // Voice notes: transcribe the recording, add the text to the notes (the audio itself is
+      // not kept), then organize as usual.
       transcribeAndOrganize: async (audio) => {
         set({ transcribing: true, error: null });
         let text;

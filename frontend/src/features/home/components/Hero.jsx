@@ -69,16 +69,8 @@ export default function Hero() {
   const imgY = useTransform(scrollYProgress, [0, 1], ['-8%', '8%']);
 
   return (
-    <section className="relative isolate overflow-hidden bg-night text-white">
-      <div aria-hidden="true" className="bg-grid-night absolute inset-0 -z-10" />
-      <motion.div
-        aria-hidden="true"
-        className="absolute top-[18%] left-1/2 -z-10 h-[420px] w-[900px] -translate-x-1/2 rounded-full bg-spark/15 blur-[140px]"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: [0, 1, 0.55] }}
-        transition={{ delay: 0.7, duration: 1.6, times: [0, 0.3, 1] }}
-      />
-      <div aria-hidden="true" className="absolute -top-48 -left-40 -z-10 size-[560px] rounded-full bg-primary/25 blur-[130px]" />
+    <section className="relative isolate overflow-hidden bg-[linear-gradient(110deg,#071b20_0%,#103a40_75%,#0d2a30)] text-white">
+      {/* V7 palette: deep teal sweeping to a lighter teal on the right. */}
 
       <div className="container-page pt-14 md:pt-24">
         <h1 className="type-wide text-[clamp(38px,6.4vw,88px)] leading-[0.96] font-extrabold">
