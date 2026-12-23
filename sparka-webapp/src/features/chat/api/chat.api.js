@@ -1,9 +1,24 @@
-import { CHAT_API_BASE as API_BASE } from '@/shared/api/base';
+import { API_BASE } from '@/shared/api/base';
 import { createSseParser } from '../lib/sse';
+
+// The chat service's address is asked from the site once, at runtime, so it follows the
+// CHAT_API_BASE setting without a rebuild. If that fails, use the site's own API.
+let chatBase;
+function chatApiBase() {
+  chatBase ??= fetch(`${API_BASE}/chat-config`)
+    .then((res) => (res.ok ? res.json() : {}))
+    .then((cfg) => (typeof cfg.chatApiBase === 'string' && cfg.chatApiBase) || API_BASE)
+    .catch(() => API_BASE);
+  return chatBase;
+}
+
+export function resetChatApiBaseForTests() {
+  chatBase = undefined;
+}
 
 export async function getChatStatus() {
   try {
-    const res = await fetch(`${API_BASE}/chat/status`);
+    const res = await fetch(`${await chatApiBase()}/chat/status`);
     if (!res.ok) return { enabled: false };
     return { enabled: (await res.json()).enabled === true };
   } catch {
@@ -16,7 +31,7 @@ export async function getChatStatus() {
 export async function streamChat(messages, { onText, onProducts, onLead, onError, onDone }, signal) {
   let res;
   try {
-    res = await fetch(`${API_BASE}/chat`, {
+    res = await fetch(`${await chatApiBase()}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages }),

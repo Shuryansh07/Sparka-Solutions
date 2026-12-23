@@ -36,7 +36,7 @@ cd chat-service && npm install && npm run build && npm start   # chat API, http:
 ```
 
 The site's settings live in one file, `sparka-webapp/.env` (gitignored). For local testing set `STORE_DRIVER=memory`
-and leave the `ZOHO_WEBFORM_*` keys blank, so no Lead reaches Zoho CRM. Point `NEXT_PUBLIC_CHAT_API_BASE` at the
+and leave the `ZOHO_WEBFORM_*` keys blank, so no Lead reaches Zoho CRM. Point `CHAT_API_BASE` at the
 chat API you want the site to use.
 
 ## API
@@ -87,7 +87,7 @@ curl -X POST "$API/api/admin/products/import" \
 2. **Data Store**: create tables `Products` (sku, category, active, payload), `DiscoveryDrafts` (token, expires_at,
    payload) and `RateLimits` (limit_key, expires_at, count). See `sparka-webapp/src/server/repositories/catalyst.repository.js`.
 3. **Site settings (Slate)**: set the variables from `sparka-webapp/.env` as Environment Variables on the `sparka-next`
-   app (`STORE_DRIVER=catalyst`, Zoho webform keys, `ADMIN_API_KEY`, `NEXT_PUBLIC_CHAT_API_BASE=<AppSail URL>/api`).
+   app (`STORE_DRIVER=catalyst`, Zoho webform keys, `ADMIN_API_KEY`, `CHAT_API_BASE=<AppSail URL>/api`).
 4. **Chat settings (AppSail)**: copy `chat-service/app-config.example.json` to `chat-service/app-config.json` and fill in
    `OPENAI_API_KEY` and the Zoho webform keys. It is gitignored and must never be committed. Each deploy replaces the
    AppSail env vars with its contents.
