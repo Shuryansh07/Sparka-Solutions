@@ -2,7 +2,7 @@
   "appsail": [
     {
       "name": "sparka-api",
-      "source": "backend"
+      "source": "chat-api"
     }
   ],
   "slate": [
