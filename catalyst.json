@@ -9,6 +9,10 @@
     {
       "name": "sparka-web",
       "source": "frontend"
+    },
+    {
+      "name": "sparka-next",
+      "source": "web"
     }
   ]
 }
