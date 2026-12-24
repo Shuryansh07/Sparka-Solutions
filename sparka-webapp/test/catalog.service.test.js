@@ -150,3 +150,74 @@ test('off Catalyst (no x-zc-* headers) the CRM is offline and the catalog is emp
   assert.notEqual(getCrm(new Headers({ 'x-zc-projectid': '1' })), offlineCrm);
   assert.deepEqual(await searchProducts(offlineCrm, { query: 'cam' }), []);
 });
+
+// --- Shared Catalyst Cache layer ---
+
+const { CACHE_META_KEY, toChunks } = await import('../src/server/modules/products/catalog.service.js');
+
+// In-memory stand-in for a Catalyst Cache segment.
+function fakeCache({ failing = false } = {}) {
+  const store = new Map();
+  return {
+    store,
+    async get(key) {
+      if (failing) throw new Error('cache down');
+      return store.get(key) ?? null;
+    },
+    async put(key, value) {
+      if (failing) throw new Error('cache down');
+      store.set(key, value);
+    },
+  };
+}
+
+test('a CRM read is written to the shared cache, and another instance reads it without calling the CRM', async () => {
+  const cache = fakeCache();
+  const first = { ...fakeCrm(), cache };
+  await searchProducts(first, { query: 'cam' });
+  assert.equal(first.queries.length, 1);
+  const meta = JSON.parse(cache.store.get(CACHE_META_KEY));
+  assert.equal(meta.chunks, 1);
+
+  invalidateCatalog(); // a second instance: empty process memory
+  const second = { ...fakeCrm(), cache };
+  const results = await searchProducts(second, { query: 'dash cam' });
+  assert.equal(second.queries.length, 0);
+  assert.equal(results[0].sku, 'CAM-NAME');
+});
+
+test('a shared cache entry older than 30 minutes is refreshed from the CRM', async () => {
+  const cache = fakeCache();
+  const old = Date.now() - 31 * 60 * 1000;
+  cache.store.set(CACHE_META_KEY, JSON.stringify({ fetchedAt: old, chunks: 1 }));
+  cache.store.set(`sparka_products_${old}_0`, JSON.stringify([]));
+  const crm = { ...fakeCrm(), cache };
+  assert.equal((await searchProducts(crm, { query: 'gps' })).length, 1);
+  assert.equal(crm.queries.length, 1);
+  assert.ok(JSON.parse(cache.store.get(CACHE_META_KEY)).fetchedAt > old);
+});
+
+test('a missing chunk counts as a miss, not as an empty catalog', async () => {
+  const cache = fakeCache();
+  cache.store.set(CACHE_META_KEY, JSON.stringify({ fetchedAt: Date.now(), chunks: 2 }));
+  const crm = { ...fakeCrm(), cache };
+  assert.equal((await searchProducts(crm, { query: 'gps' })).length, 1);
+  assert.equal(crm.queries.length, 1);
+});
+
+test('a failing cache falls back to the CRM and the chat still gets products', async (t) => {
+  const orig = console.error;
+  console.error = () => {};
+  t.after(() => (console.error = orig));
+  const crm = { ...fakeCrm(), cache: fakeCache({ failing: true }) };
+  assert.equal((await searchProducts(crm, { query: 'gps' })).length, 1);
+  assert.equal(crm.queries.length, 1);
+});
+
+test('the catalog is split into chunks that each fit in one cache value', () => {
+  const big = Array.from({ length: 30 }, (_, i) => toProduct(row(`CAM-${i}`, `Camera ${i}`, { Product_Description: 'x'.repeat(3000) })));
+  const chunks = toChunks(big);
+  assert.ok(chunks.length > 1);
+  assert.ok(chunks.every((c) => c.length <= 15000));
+  assert.deepEqual(chunks.flatMap((c) => JSON.parse(c)), big);
+});

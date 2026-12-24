@@ -32,4 +32,9 @@ export const config = {
     connection: 'zohocrm', // Connection Link Name in Catalyst console > Connections
     apiBase: 'https://www.zohoapis.com', // US data center (crm.zoho.com)
   },
+  cache: {
+    // Catalyst Cache segment for the shared product catalog (Catalyst console > Cache).
+    // null = the project's default segment; put a segment ID here to use a named one.
+    segmentId: null,
+  },
 };

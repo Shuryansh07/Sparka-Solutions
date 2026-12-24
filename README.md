@@ -65,7 +65,7 @@ The chat widget's **Ask a question** mode is an AI assistant that searches the p
 
 ### Product catalog
 
-Products come from the Zoho CRM **Products** module (`sparka-webapp/src/server/modules/products/catalog.service.js`). The assistant sees only products with **Product Active** checked and **Product Status = Approved**, and only these fields: Product Name, Product Code, Manufacturer, Product Category, Product Description (or Description), Key Features / Benefits, Compatibility / Supported Vehicles, Installation Required and Subscription Required. The catalog is cached for 5 minutes, so CRM edits show up within that time.
+Products come from the Zoho CRM **Products** module (`sparka-webapp/src/server/modules/products/catalog.service.js`). The assistant sees only products with **Product Active** checked and **Product Status = Approved**, and only these fields: Product Name, Product Code, Manufacturer, Product Category, Product Description (or Description), Key Features / Benefits, Compatibility / Supported Vehicles, Installation Required and Subscription Required. The catalog is shared through the Catalyst Cache (default segment; set `config.cache.segmentId` for a named one) for 30 minutes, split over several keys because one cache value holds about 16,000 characters, and each server also keeps its own copy for 5 minutes. CRM edits show up within about 35 minutes; if the cache is unavailable the catalog is read from the CRM directly.
 
 ## Deploy to Catalyst
 

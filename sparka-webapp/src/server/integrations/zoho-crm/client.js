@@ -1,6 +1,7 @@
 import catalyst from 'zcatalyst-sdk-node';
 import { config } from '../../config/index.js';
 import { onCatalyst } from '../../http/repo.js';
+import { createCacheSegment } from '../catalyst/cache.js';
 
 // Zoho CRM REST API (product catalog reads), authorized through the Catalyst Connection
 // `zohocrm` (Catalyst console > Connections). Leads go through the webform (crm.service.js).
@@ -61,14 +62,18 @@ export function createCrmClient(requestHeaders, { fetchImpl = fetch, getAuth = a
   };
 }
 
-// Used when not on Catalyst (local runs): the catalog is empty.
+// Used when not on Catalyst (local runs): the catalog is empty and there is no shared cache.
 export const offlineCrm = {
   offline: true,
+  cache: null,
   async coql() {
     return [];
   },
 };
 
-export function getCrm(headers) {
-  return onCatalyst(headers) ? createCrmClient(headers) : offlineCrm;
+// The CRM client for one request, with the Catalyst Cache segment the catalog is shared through.
+export function getCrm(requestHeaders) {
+  if (!onCatalyst(requestHeaders)) return offlineCrm;
+  const headers = requestHeaders instanceof Headers ? Object.fromEntries(requestHeaders) : requestHeaders;
+  return { ...createCrmClient(headers), cache: createCacheSegment(headers) };
 }

@@ -1,7 +1,10 @@
 import library from '../discovery/data/question-library.json' with { type: 'json' };
 
-// The product catalog is the Zoho CRM Products module, read through COQL and cached in the
-// process. Only active products with Product_Status "Approved" are shown, and only the fields
+// The product catalog is the Zoho CRM Products module, read through COQL. Reads go:
+//   1. this process's copy (5 min), so a chat turn needs no network call;
+//   2. the shared Catalyst Cache segment (30 min), so all instances share one CRM read;
+//   3. the CRM itself, after which both caches are refreshed.
+// Only active products with Product_Status "Approved" are shown, and only the fields
 // below are fetched: price and cost fields (Unit_Price, Unit_Landed_Cost, ...) never leave
 // the CRM, so the assistant cannot quote them. Search runs over the cached array, so no
 // model- or visitor-supplied text ever reaches a CRM query.
@@ -23,7 +26,14 @@ const FIELDS = [
 ];
 const PAGE = 200;
 const MAX_PRODUCTS = 2000;
-const TTL_MS = 5 * 60 * 1000;
+const MEMORY_TTL_MS = 5 * 60 * 1000;
+const SHARED_TTL_MS = 30 * 60 * 1000;
+// Catalyst expires cache keys in whole hours; freshness is checked against SHARED_TTL_MS.
+const SHARED_EXPIRY_HOURS = 1;
+// One Catalyst Cache value holds at most ~16,000 characters, so the catalog is split.
+const CHUNK_CHARS = 15000;
+export const CACHE_META_KEY = 'sparka_products_meta';
+const chunkKey = (generation, i) => `sparka_products_${generation}_${i}`;
 const DEFAULT_LIMIT = 5;
 const MAX_LIMIT = 10;
 
@@ -71,11 +81,65 @@ async function loadProducts(crm) {
   return rows.map(toProduct).filter((p) => p.name);
 }
 
-async function activeProducts(crm) {
-  if (!cache || Date.now() - cache.loadedAt > TTL_MS) {
-    cache = { products: await loadProducts(crm), loadedAt: Date.now() };
+// Splits the catalog into JSON arrays that each fit in one cache value.
+export function toChunks(products) {
+  const chunks = [];
+  let current = [];
+  let size = 2;
+  for (const product of products) {
+    const len = JSON.stringify(product).length + 1;
+    if (current.length && size + len > CHUNK_CHARS) {
+      chunks.push(JSON.stringify(current));
+      current = [];
+      size = 2;
+    }
+    current.push(product);
+    size += len;
   }
-  return cache.products;
+  chunks.push(JSON.stringify(current));
+  return chunks;
+}
+
+// The catalog from the shared cache, or null when it is missing, stale or incomplete.
+async function readShared(cache, now) {
+  const meta = JSON.parse((await cache.get(CACHE_META_KEY)) || 'null');
+  if (!meta || now - meta.fetchedAt > SHARED_TTL_MS) return null;
+  const products = [];
+  for (let i = 0; i < meta.chunks; i++) {
+    const chunk = await cache.get(chunkKey(meta.fetchedAt, i));
+    if (!chunk) return null;
+    products.push(...JSON.parse(chunk));
+  }
+  return products;
+}
+
+// Chunks go under keys unique to this read and the meta key is written last, so a reader
+// never mixes chunks from two reads. Old chunks expire on their own.
+async function writeShared(cache, products, now) {
+  const chunks = toChunks(products);
+  for (let i = 0; i < chunks.length; i++) await cache.put(chunkKey(now, i), chunks[i], SHARED_EXPIRY_HOURS);
+  await cache.put(CACHE_META_KEY, JSON.stringify({ fetchedAt: now, chunks: chunks.length }), SHARED_EXPIRY_HOURS);
+}
+
+async function activeProducts(crm, now = Date.now()) {
+  if (cache && now - cache.loadedAt <= MEMORY_TTL_MS) return cache.products;
+
+  // A cache hiccup must never stop the chat: fall through to the CRM.
+  let products = null;
+  if (crm.cache) {
+    products = await readShared(crm.cache, now).catch((err) => {
+      console.error(`[catalog] cache read failed: ${err.message}`);
+      return null;
+    });
+  }
+  if (!products) {
+    products = await loadProducts(crm);
+    if (crm.cache) {
+      await writeShared(crm.cache, products, now).catch((err) => console.error(`[catalog] cache write failed: ${err.message}`));
+    }
+  }
+  cache = { products, loadedAt: now };
+  return products;
 }
 
 const toSummary = ({ sku, name, brand, category, summary }) => ({ sku, name, brand, category, summary });
