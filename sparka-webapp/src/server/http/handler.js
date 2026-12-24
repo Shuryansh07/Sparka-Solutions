@@ -1,14 +1,14 @@
-import { isAdminKey } from '../core/admin-auth.js';
 import { HttpError } from '../core/http-error.js';
+import { getCrm } from '../integrations/zoho-crm/client.js';
 import { getRepo } from './repo.js';
 
 // What Express middleware did for the old API (body parsing and limits, error shape,
-// admin key, rate limits, repository per request), as one wrapper for Next route handlers.
+// rate limits, repository and Zoho CRM client per request), as one wrapper for Next route handlers.
 //
-//   export const POST = route(async ({ body, repo, params }) => ({ status: 201, json: {...} }), opts)
+//   export const POST = route(async ({ body, repo, crm, params }) => ({ status: 201, json: {...} }), opts)
 //
 // opts: body 'json' | 'raw' | 'none' (default json for POST/PUT), limit in bytes (default 100kb),
-//       rawTypes (object keyed by allowed base MIME types), admin, rateLimit 'submit' | 'chat'.
+//       rawTypes (object keyed by allowed base MIME types), rateLimit 'submit' | 'chat'.
 
 const JSON_LIMIT = 100_000;
 const GENERIC = 'Something went wrong on our side. Please try again.';
@@ -44,7 +44,6 @@ export function route(fn, opts = {}) {
   const options = { body: 'json', limit: JSON_LIMIT, ...opts };
   return async function handler(req, ctx) {
     try {
-      if (options.admin && !isAdminKey(req.headers.get('x-admin-key'))) throw new HttpError(401, 'Unauthorized');
       const repo = getRepo(req.headers);
       const ip = clientIp(req.headers);
       if (options.rateLimit) {
@@ -55,7 +54,7 @@ export function route(fn, opts = {}) {
       const body = await readBody(req, options);
       const params = (await ctx?.params) || {};
       const query = Object.fromEntries(new URL(req.url).searchParams);
-      const result = await fn({ req, repo, params, body, query, ip });
+      const result = await fn({ req, repo, crm: getCrm(req.headers), params, body, query, ip });
       return json(result?.status || 200, result?.json ?? null);
     } catch (err) {
       if (err instanceof HttpError) {

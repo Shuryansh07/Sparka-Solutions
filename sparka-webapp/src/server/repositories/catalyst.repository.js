@@ -1,25 +1,14 @@
 import catalyst from 'zcatalyst-sdk-node';
 
-// Required Data Store tables (create in the Catalyst console):
-//   Products:        sku (varchar 64, unique), category (varchar 60), active (boolean), payload (text)
-//   DiscoveryDrafts: token (varchar 32, unique), expires_at (varchar 30), payload (text)
-//   RateLimits:      limit_key (varchar 80, unique), expires_at (bigint), count (int)
-const DRAFTS = 'DiscoveryDrafts';
-const PRODUCTS = 'Products';
+// The only Data Store table the site uses (create it in the Catalyst console):
+//   RateLimits: limit_key (varchar 80, unique), expires_at (bigint), count (int)
+// Leads and products live in Zoho CRM; Discovery progress stays in the visitor's browser.
 const RATE_LIMITS = 'RateLimits';
-export const TABLES = { drafts: DRAFTS, products: PRODUCTS, rateLimits: RATE_LIMITS };
-const PAGE = 300; // ZCQL returns at most 300 rows per query
+export const TABLES = { rateLimits: RATE_LIMITS };
 
-const productRow = (p) => ({
-  sku: p.sku,
-  category: p.category,
-  active: p.active,
-  payload: JSON.stringify(p),
-});
-
-// Only server-generated tokens and validated SKUs reach queries; this guard keeps ZCQL injection impossible.
+// Only rate-limit keys built from [A-Za-z0-9-] reach queries; this guard keeps ZCQL injection impossible.
 const assertSafe = (value) => {
-  if (!/^[A-Za-z0-9-]{1,64}$/.test(value)) throw new Error('Unsafe query value');
+  if (!/^[A-Za-z0-9-]{1,80}$/.test(value)) throw new Error('Unsafe query value');
   return value;
 };
 
@@ -52,53 +41,5 @@ export function createCatalystRepository(req) {
       }
       return 1;
     },
-
-    async listProducts() {
-      const products = [];
-      for (let offset = 0; ; offset += PAGE) {
-        const rows = await zcql.executeZCQLQuery(`SELECT * FROM ${PRODUCTS} LIMIT ${offset},${PAGE}`);
-        products.push(...rows.map((r) => JSON.parse(r[PRODUCTS].payload)));
-        if (rows.length < PAGE) return products;
-      }
-    },
-
-    async upsertProducts(products) {
-      let inserted = 0;
-      let updated = 0;
-      for (const product of products) {
-        const row = await findOne(PRODUCTS, 'sku', product.sku);
-        if (row) {
-          await datastore.table(PRODUCTS).updateRow({ ROWID: row.ROWID, ...productRow(product) });
-          updated++;
-        } else {
-          await datastore.table(PRODUCTS).insertRow(productRow(product));
-          inserted++;
-        }
-      }
-      return { inserted, updated };
-    },
-
-    async createDraft(draft) {
-      const row = await datastore
-        .table(DRAFTS)
-        .insertRow({ token: draft.token, expires_at: draft.expiresAt, payload: JSON.stringify(draft) });
-      return { ...draft, rowId: row.ROWID };
-    },
-
-    async getDraft(token) {
-      const row = await findOne(DRAFTS, 'token', token);
-      return row ? { ...JSON.parse(row.payload), rowId: row.ROWID } : null;
-    },
-
-    async updateDraft(token, patch) {
-      const row = await findOne(DRAFTS, 'token', token);
-      if (!row) return null;
-      const draft = { ...JSON.parse(row.payload), ...patch };
-      await datastore
-        .table(DRAFTS)
-        .updateRow({ ROWID: row.ROWID, expires_at: draft.expiresAt, payload: JSON.stringify(draft) });
-      return draft;
-    },
-
   };
 }

@@ -1,11 +1,12 @@
 // The chat assistant's API, served from AppSail: it streams replies (Server-Sent Events) and
 // can run past Slate's ~30s request limit, which the Next.js app on Slate can't do.
-// Everything else it needs (catalog, lead to CRM, rate limits) is the shared code in
+// Everything else it needs (CRM products and leads, rate limits) is the shared code in
 // sparka-webapp/src/server; build.mjs bundles it into dist/server.js.
 import express from 'express';
 import helmet from 'helmet';
 import { config } from '../../sparka-webapp/src/server/config/index.js';
 import { HttpError } from '../../sparka-webapp/src/server/core/http-error.js';
+import { getCrm } from '../../sparka-webapp/src/server/integrations/zoho-crm/client.js';
 import { checkRateLimit } from '../../sparka-webapp/src/server/core/rate-limit.js';
 import { clientIp } from '../../sparka-webapp/src/server/http/handler.js';
 import { getRepo } from '../../sparka-webapp/src/server/http/repo.js';
@@ -15,7 +16,8 @@ const UNAVAILABLE = 'The assistant is unavailable right now. You can still send 
 
 const headersOf = (req) => new Headers(Object.entries(req.headers).filter(([, v]) => typeof v === 'string'));
 
-export function createChatApp() {
+// crmFor: the Zoho CRM client for a request's headers (tests pass a fake).
+export function createChatApp({ crmFor = getCrm } = {}) {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -63,7 +65,7 @@ export function createChatApp() {
     });
 
     try {
-      await runChat({ repo, messages, emit: send, signal: abort.signal });
+      await runChat({ crm: crmFor(headersOf(req)), messages, emit: send, signal: abort.signal });
     } catch (err) {
       if (!abort.signal.aborted) {
         // Log the kind of failure only: messages and errors may contain contact details.

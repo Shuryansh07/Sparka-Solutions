@@ -1,13 +1,12 @@
 import { config } from '../../config/index.js';
 import { HttpError } from '../../core/http-error.js';
 import { getOpenAI } from '../../integrations/openai/client.js';
-import { CATEGORIES } from '../products/products.validation.js';
 import { buildSystemPrompt } from './chat.prompt.js';
 import { createChatTools } from './chat.tools.js';
 
 const MAX_MODEL_CALLS = 6;
 const REFUSAL_TEXT = 'I can’t help with that one, but a representative can. Want me to arrange a follow-up?';
-const INSTRUCTIONS = buildSystemPrompt(CATEGORIES);
+const INSTRUCTIONS = buildSystemPrompt();
 
 export class LoopLimitError extends Error {}
 
@@ -38,9 +37,9 @@ export function cleanHistory(messages) {
 
 // One visitor turn: call the model, run any tools it asks for, feed the results back, and
 // repeat (at most MAX_MODEL_CALLS times). Streams text through emit('text', { delta }).
-export async function runChat({ repo, messages, emit, signal }) {
+export async function runChat({ crm, messages, emit, signal }) {
   const client = getOpenAI();
-  const tools = createChatTools({ repo, emit });
+  const tools = createChatTools({ crm, emit });
   const input = [...messages];
 
   for (let call = 0; call < MAX_MODEL_CALLS; call++) {

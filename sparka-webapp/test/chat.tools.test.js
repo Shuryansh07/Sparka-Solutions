@@ -1,27 +1,27 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-// Never reach the real CRM from tests.
+// Never reach the real CRM webform from tests.
 for (const key of ['ZOHO_WEBFORM_XNQSJSDP', 'ZOHO_WEBFORM_XMIWTLD']) process.env[key] = '';
 const { createChatTools } = await import('../src/server/modules/chat/chat.tools.js');
-const { invalidateCatalog } = await import('../src/server/modules/products/catalog.service.js');
+const { VEHICLE_TYPES, invalidateCatalog } = await import('../src/server/modules/products/catalog.service.js');
 
-const PRODUCTS = [
-  { sku: 'CAM-1', name: 'Dual dash cam', brand: 'B', category: 'Cameras & Safety', summary: 'Front + cab',
-    description: '', specs: { Channels: '2' }, vehicleTypes: [], tags: ['dashcam'], active: true },
+// Zoho CRM Products rows (COQL), including a price field that must never reach the model.
+const ROWS = [
+  { id: '1', Product_Name: 'Dual dash cam', Product_Code: 'CAM-1', Manufacturer: 'B', Product_Category: 'Camera',
+    Product_Description: 'Front + cab', Unit_Price: 199 },
 ];
 
+// Fake CRM client: never reaches Zoho.
 function setup() {
-  const repo = {
-    listProducts: async () => PRODUCTS,
-  };
+  const crm = { coql: async () => ROWS };
   const events = [];
-  const tools = createChatTools({ repo, emit: (event, data) => events.push([event, data]) });
+  const tools = createChatTools({ crm, emit: (event, data) => events.push([event, data]) });
   const run = async (name, args) => JSON.parse(await tools.execute(name, typeof args === 'string' ? args : JSON.stringify(args)));
   return { tools, run, events };
 }
 
-const SEARCH = { query: 'dash cam', category: null, vehicleType: null, limit: null };
+const SEARCH = { query: 'dash cam', vehicleType: null, limit: null };
 const LEAD = { name: 'Pat Lee', email: 'pat@example.com', phone: null, company: 'Lee Fleet',
   summary: 'Wants dash cams for 30 vans', skus: ['CAM-1'], consent: true };
 
@@ -53,7 +53,7 @@ test('search_products with no match returns {results: []} and does not emit', as
 
 test('null optional fields are treated as not given', async () => {
   const { run } = setup();
-  const out = await run('search_products', { query: 'camera dash', category: null, vehicleType: null, limit: null });
+  const out = await run('search_products', { query: 'camera dash', vehicleType: null, limit: null });
   assert.equal(out.results.length, 1);
 });
 
@@ -62,6 +62,7 @@ test('get_product returns the product without any price field', async () => {
   const { product } = await run('get_product', { sku: 'CAM-1' });
   assert.equal(product.name, 'Dual dash cam');
   assert.equal('price' in product, false);
+  assert.equal('Unit_Price' in product, false);
 });
 
 test('get_product unknown sku returns {error: not_found}', async () => {
@@ -103,7 +104,6 @@ test('request_follow_up sends a chat lead and reports its reference', async () =
 
 test('search_products offers the approved vehicle types as an enum', async () => {
   const { tools } = setup();
-  const { VEHICLE_TYPES } = await import('../src/server/modules/products/products.validation.js');
   const search = tools.definitions.find((d) => d.name === 'search_products');
   assert.deepEqual(search.parameters.properties.vehicleType.enum, [...VEHICLE_TYPES, null]);
 });

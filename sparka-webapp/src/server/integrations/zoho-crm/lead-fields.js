@@ -52,9 +52,6 @@ const someOf = (values, allowed) => {
 };
 const text = (value, max) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : undefined);
 
-// Zoho datetime fields reject milliseconds: 2026-11-12T04:05:06.789Z -> 2026-11-12T04:05:06+00:00
-export const zohoDateTime = (iso) => iso.replace(/\.\d+/, '').replace(/Z$/, '+00:00');
-
 export function buildLeadFields(submission) {
   const { route, talk, chat, narrative, readiness } = submission;
   // Submissions use null (not undefined) for parts a route does not have, e.g. organized on guide.
@@ -78,9 +75,8 @@ export function buildLeadFields(submission) {
   };
 
   const fields = {
-    Discovery_Reference: submission.reference,
+    // The reference is in Description (crm.service.js): Leads has no Discovery_Reference field.
     Discovery_Path: PATH[route],
-    Discovery_Submitted_At: submission.createdAt ? zohoDateTime(submission.createdAt) : undefined,
     Discovery_Status: STATUS[readiness],
     Research_Ready: readiness ? readiness === 'Research ready' : undefined,
     Fleet_Size: oneOf(answered(answers, 'fleetSize') ?? organized.fleetSize, FLEET_SIZES),
@@ -104,8 +100,7 @@ export function buildLeadFields(submission) {
     // after they explicitly agree; the website forms ask with a required checkbox.
     Contact_Consent: route === 'chat' || contact.consent === true ? true : undefined,
     // Marketing opt-in is separate from consent to be contacted and is never inferred.
-    // Consent_Source and Marketing_Opt_In are Leads fields on the Inquiry webform (see webform.js);
-    // both are also recorded in Heard_Summary, with the wording version and time.
+    // Both are also recorded in Heard_Summary, with the wording version and time.
     Consent_Source: submission.consent
       ? `Website: ${PATH[route] || route}, wording ${submission.consent.wording}, ${submission.consent.at}`
       : undefined,

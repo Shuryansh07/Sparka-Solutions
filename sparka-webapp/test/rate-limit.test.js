@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { test } from 'node:test';
 
-process.env.STORE_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sparka-rl-')), 'store.json');
-process.env.STORE_DRIVER = 'memory';
 const { checkRateLimit, RATE_LIMITS } = await import('../src/server/core/rate-limit.js');
-const { createMemoryRateLimits } = await import('../src/server/repositories/memory.repository.js');
+const { createMemoryRateLimits } = await import('./helpers/memory-store.js');
 const { route } = await import('../src/server/http/handler.js');
+const { getRepo, setRepoForTests } = await import('../src/server/http/repo.js');
 
 const SUBMIT_MSG = 'Too many requests. Please wait a few minutes and try again.';
 const CHAT_MSG = 'You’ve sent a lot of messages. Please wait a few minutes and try again.';
@@ -47,7 +43,15 @@ test('a store that fails lets the request through (never blocks leads)', async (
   }
 });
 
-test('two handler instances sharing one store still stop request 31 (multiple servers)', async () => {
+test('off Catalyst (no x-zc-* headers) there is no store and nothing is limited', async () => {
+  assert.equal(getRepo(new Headers()), null);
+  assert.equal(await checkRateLimit(null, 'submit', '1.1.1.1'), null);
+});
+
+test('two handler instances sharing one store still stop request 31 (multiple servers)', async (t) => {
+  const shared = createMemoryRateLimits();
+  setRepoForTests(() => shared);
+  t.after(() => setRepoForTests(null));
   const req = () => new Request('http://x', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '5.5.5.5' }, body: '{}' });
   const a = route(async () => ({ json: { ok: 1 } }), { rateLimit: 'submit' });
   const b = route(async () => ({ json: { ok: 1 } }), { rateLimit: 'submit' });

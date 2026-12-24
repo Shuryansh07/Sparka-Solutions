@@ -1,14 +1,8 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { after, before, test } from 'node:test';
 
-process.env.STORE_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sparka-')), 'store.json');
-process.env.STORE_DRIVER = 'memory';
 process.env.OPENAI_API_KEY = 'test-key';
 process.env.CHAT_MODEL = 'test-model';
-for (const key of ['ZOHO_WEBFORM_XNQSJSDP', 'ZOHO_WEBFORM_XMIWTLD']) process.env[key] = '';
 
 const { createApp } = await import('./helpers/app-server.js');
 const { transcribeAudio } = await import('../src/server/modules/discovery/transcribe.service.js');

@@ -4,11 +4,8 @@
   "stack": "node20",
   "env_variables": {
     "NODE_ENV": "production",
-    "STORE_DRIVER": "catalyst",
-    "ZOHO_LEAD_SOURCE": "Website",
     "OPENAI_API_KEY": "",
     "CHAT_MODEL": "gpt-4o",
-    "CHAT_ENABLED": "true",
     "CHAT_ENCRYPTED_REASONING": "true",
     "ZOHO_WEBFORM_RETURN_URL": "https://sparka-solution.onslate.com/",
     "ZOHO_WEBFORM_XNQSJSDP": "",

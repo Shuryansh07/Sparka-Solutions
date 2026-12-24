@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 
-process.env.STORE_DRIVER = 'memory';
 const { createApp } = await import('./helpers/app-server.js');
 
 let server;

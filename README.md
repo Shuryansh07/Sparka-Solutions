@@ -14,7 +14,7 @@ sparka/
 │   │   ├── shared/          api/ (axios client) · router/ · layout/ · components/ · store/ · styles/
 │   │   └── server/          Server-only code, shared with chat-service
 │   │       ├── config/ · core/ (errors, validation, rate limit, admin auth) · http/ (route handler)
-│   │       ├── repositories/ memory (local JSON file) | catalyst (Data Store: drafts, products, rate limits)
+│   │       ├── repositories/ catalyst (Data Store: rate limits only)
 │   │       ├── integrations/ zoho-crm/ (Web-to-Lead form) · openai/
 │   │       └── modules/     discovery · consultation · submissions · products · chat
 │   └── test/                node:test suite (`npm test`)
@@ -35,9 +35,10 @@ cd sparka-webapp && npm install && npm run dev       # site + API, http://localh
 cd chat-service && npm install && npm run build && npm start   # chat API, http://localhost:9000
 ```
 
-The site's settings live in one file, `sparka-webapp/.env` (gitignored). For local testing set `STORE_DRIVER=memory`
-and leave the `ZOHO_WEBFORM_*` keys blank, so no Lead reaches Zoho CRM. Point `CHAT_API_BASE` at the
-chat API you want the site to use.
+The site's settings live in one file, `sparka-webapp/.env` (gitignored). For local testing leave the
+`ZOHO_WEBFORM_*` keys blank, so no Lead reaches Zoho CRM. The code knows it runs on Catalyst from the `x-zc-*`
+headers Slate and AppSail add to each request; locally they are missing, so rate limits are off and the chat's
+product catalog is empty. Point `CHAT_API_BASE` at the chat API you want the site to use.
 
 ## API
 
@@ -50,8 +51,6 @@ chat API you want the site to use.
 | POST | `/api/consultations` | Let's Talk request |
 | GET | `/api/chat/status` | Whether the product assistant is configured (`{ enabled }`) (AppSail) |
 | POST | `/api/chat` | Product assistant: send `{ messages }`, receive a Server-Sent Events stream (`text`, `products`, `lead`, `error`, `done`) (AppSail) |
-| GET | `/api/admin/products` | Full product catalog (header `x-admin-key`) |
-| POST | `/api/admin/products/import` | Import or update up to 500 products by SKU (header `x-admin-key`) |
 
 Submissions are not stored: each one is sent straight to Zoho CRM. If Zoho does not take the Lead, the
 customer gets `424` with a message to try again (Slate replaces the body of every 5xx response).
@@ -60,34 +59,22 @@ customer gets `424` with a message to try again (Slate replaces the body of ever
 
 The chat widget's **Ask a question** mode is an AI assistant that searches the product catalog and hands interested visitors to a representative (it creates a normal submission with route `chat`, so the CRM Lead is created as for the other paths). The **Guided questions** mode is the scripted Discovery chat and is also the fallback whenever the assistant is unavailable.
 
-- **Powered by** OpenAI's Responses API with `store: false` (chats are not kept on OpenAI's side). Set `OPENAI_API_KEY` and `CHAT_MODEL` (an OpenAI model ID from your account's model list). Chat stays off until both are set; `CHAT_ENABLED=false` switches it off. To change model, change `CHAT_MODEL` and restart; if a non-reasoning model rejects requests, set `CHAT_ENCRYPTED_REASONING=false`.
-- **No prices, by design.** Products have no price field and the assistant is instructed never to quote prices or estimates, matching the rule below.
+- **Powered by** OpenAI's Responses API with `store: false` (chats are not kept on OpenAI's side). Set `OPENAI_API_KEY` and `CHAT_MODEL` (an OpenAI model ID from your account's model list). Chat is on whenever both are set. To change model, change `CHAT_MODEL` and restart; if a non-reasoning model rejects requests, set `CHAT_ENCRYPTED_REASONING=false`.
+- **No prices, by design.** Price and cost fields are never read from the CRM, and the assistant is instructed never to quote prices or estimates, matching the rule below.
 - **Limits:** 1,000 characters per message, the last 20 messages of history, 6 model calls per turn, 20 messages per 10 minutes per IP.
 
 ### Product catalog
 
-Locally, the catalog starts from placeholder products in `sparka-webapp/src/server/modules/products/data/products.seed.json`. In production, create a Data Store table **`Products`** with columns `sku` (varchar 64, unique), `category` (varchar 60), `active` (boolean) and `payload` (text), then import real products:
-
-```bash
-curl -X POST "$API/api/admin/products/import" \
-  -H "x-admin-key: $ADMIN_API_KEY" -H "Content-Type: application/json" \
-  -d '{"products":[
-    {"sku":"CAM-100","name":"Dual dash cam","brand":"Acme","category":"Cameras & Safety",
-     "summary":"Road + cab camera","description":"...","specs":{"Channels":"2"},
-     "vehicleTypes":["Light-duty vans / pickups"],"tags":["dash cam"]},
-    {"sku":"GPS-200","name":"Plug-in GPS tracker","category":"GPS & Telematics","summary":"Live location and trips"}
-  ]}'
-```
-
-`category` must be one of the approved categories in the question library; `vehicleTypes` must use the question library's vehicle types. Rows that fail validation are reported back in `rejected` and the rest are imported. Set `"active": false` to hide a product. The API caches the catalog for 5 minutes (an import clears the cache).
+Products come from the Zoho CRM **Products** module (`sparka-webapp/src/server/modules/products/catalog.service.js`). The assistant sees only products with **Product Active** checked and **Product Status = Approved**, and only these fields: Product Name, Product Code, Manufacturer, Product Category, Product Description (or Description), Key Features / Benefits, Compatibility / Supported Vehicles, Installation Required and Subscription Required. The catalog is cached for 5 minutes, so CRM edits show up within that time.
 
 ## Deploy to Catalyst
 
 1. `npm i -g zcatalyst-cli`, then `catalyst login`, and `npm install` in both `sparka-webapp/` and `chat-service/`.
-2. **Data Store**: create tables `Products` (sku, category, active, payload), `DiscoveryDrafts` (token, expires_at,
-   payload) and `RateLimits` (limit_key, expires_at, count). See `sparka-webapp/src/server/repositories/catalyst.repository.js`.
+2. **Data Store**: create the table `RateLimits` (limit_key, expires_at, count). See
+   `sparka-webapp/src/server/repositories/catalyst.repository.js`. It is the only table the site uses.
+   **Connections**: the Zoho CRM connection with link name `zohocrm` (see Zoho CRM below).
 3. **Site settings (Slate)**: set the variables from `sparka-webapp/.env` as Environment Variables on the `sparka-next`
-   app (`STORE_DRIVER=catalyst`, Zoho webform keys, `ADMIN_API_KEY`, `CHAT_API_BASE=<AppSail URL>/api`).
+   app (Zoho webform keys, `OPENAI_API_KEY`, `CHAT_MODEL`, `CHAT_API_BASE=<AppSail URL>/api`).
 4. **Chat settings (AppSail)**: copy `chat-service/app-config.example.json` to `chat-service/app-config.json` and fill in
    `OPENAI_API_KEY` and the Zoho webform keys. It is gitignored and must never be committed. Each deploy replaces the
    AppSail env vars with its contents.
@@ -97,7 +84,9 @@ curl -X POST "$API/api/admin/products/import" \
 
 ## Zoho CRM
 
-Leads are created through the Zoho CRM **Web-to-Lead form** (no API credentials). Set `ZOHO_WEBFORM_XNQSJSDP` and `ZOHO_WEBFORM_XMIWTLD` from the hidden inputs of the generated form code; leave them blank to skip CRM. Zoho only saves fields that are on the webform: when you add fields in the webform builder, regenerate the code and add each input name to `WEBFORM_FIELDS` in `sparka-webapp/src/server/integrations/zoho-crm/webform.js` (the Lead values are built in `crm.service.js` and `lead-fields.js`). The webform cannot create Notes or Tasks, and does not return the Lead ID; use a CRM workflow rule on new website Leads to create the representative task.
+**Leads** are created through the Zoho CRM **Web-to-Lead form** ("Inquiry"). Set `ZOHO_WEBFORM_XNQSJSDP` and `ZOHO_WEBFORM_XMIWTLD` from the hidden inputs of the generated form code; leave them blank to skip CRM. Every Lead gets Lead Source `Website`. Zoho only saves fields that are on the webform: when you add fields in the webform builder, regenerate the code and add each input name to `WEBFORM_FIELDS` in `sparka-webapp/src/server/integrations/zoho-crm/webform.js` (the Lead values are built in `crm.service.js` and `lead-fields.js`). The webform does not return the Lead ID; the Discovery reference is in the Lead's Description. Use a CRM workflow rule on new website Leads to create the representative task.
+
+**Products** are read through the Zoho CRM API (v8, `www.zohoapis.com`), authorized by the Catalyst **Connection** with link name `zohocrm` (Catalyst console > Connections; scopes `ZohoCRM.modules.products.READ` and `ZohoCRM.coql.READ`). Catalyst stores and refreshes the OAuth token. The connection only works on Catalyst (Slate/AppSail supply the credentials with each request), so locally the catalog is empty. Code: `client.js` in the same folder.
 
 ## Notes
 

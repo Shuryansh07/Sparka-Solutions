@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildLeadFields, zohoDateTime } from '../src/server/integrations/zoho-crm/lead-fields.js';
+import { buildLeadFields } from '../src/server/integrations/zoho-crm/lead-fields.js';
 
 const ok = (value) => ({ status: 'answered', value });
 const base = {
@@ -9,10 +9,6 @@ const base = {
   heard: ['Route: Guide Me', 'Contact: Ann'],
   contact: { name: 'Ann', email: 'a@b.co', location: 'Denver', preferredContact: 'email', bestTime: 'Mornings' },
 };
-
-test('zohoDateTime drops milliseconds and spells out UTC', () => {
-  assert.equal(zohoDateTime('2026-11-12T04:05:06.789Z'), '2026-11-12T04:05:06+00:00');
-});
 
 test('guide route maps answers to the CRM picklist values', () => {
   const fields = buildLeadFields({
@@ -35,9 +31,7 @@ test('guide route maps answers to the CRM picklist values', () => {
   });
 
   assert.deepEqual(fields, {
-    Discovery_Reference: 'SPK-ABC123',
     Discovery_Path: 'Guide Me',
-    Discovery_Submitted_At: '2026-11-12T04:05:06+00:00',
     Discovery_Status: 'Research Ready',
     Research_Ready: true,
     Fleet_Size: '25-99',

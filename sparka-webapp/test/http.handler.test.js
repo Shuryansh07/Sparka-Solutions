@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-process.env.STORE_DRIVER = 'memory';
-process.env.ADMIN_API_KEY = 'secret-key';
 const { route } = await import('../src/server/http/handler.js');
 const { HttpError } = await import('../src/server/core/http-error.js');
 
@@ -41,12 +39,6 @@ test('unexpected error → 500 with the generic message', async () => {
   } finally {
     console.error = orig;
   }
-});
-
-test('admin route rejects a wrong key with 401 and accepts the right one', async () => {
-  const h = route(async () => ({ json: { ok: true } }), { admin: true });
-  assert.equal((await h(req('{}', { 'x-admin-key': 'nope' }))).status, 401);
-  assert.deepEqual(await (await h(req('{}', { 'x-admin-key': 'secret-key' }))).json(), { ok: true });
 });
 
 test('handler status and body pass through; params and parsed body are provided', async () => {

@@ -1,11 +1,10 @@
-import crypto from 'node:crypto';
 import { config } from '../../config/index.js';
 import { HttpError } from '../../core/http-error.js';
 import { cleanContact, cleanText } from '../../core/validation.js';
 import { createSubmission } from '../submissions/submission.service.js';
 import { extractLeadFields } from './lead-extractor.service.js';
 import { organize } from './summarizer.service.js';
-import { ROUTES, assertToken, cleanAnswers, cleanOrganized, cleanSuggestedContact } from './discovery.validation.js';
+import { cleanAnswers, cleanOrganized, cleanSuggestedContact } from './discovery.validation.js';
 // A JSON import (not a file read) so Next and esbuild bundle it with the code.
 import questionLibrary from './data/question-library.json' with { type: 'json' };
 
@@ -17,54 +16,6 @@ function readinessOf({ route, answers, narrative, organized }) {
     answers?.interests?.status === 'answered' || (route === 'describe' && organized?.interests?.length);
   const hasGoal = answers?.objective?.status === 'answered' || (route === 'describe' && narrative);
   return hasArea && hasGoal ? 'Research ready' : 'Discovery incomplete';
-}
-
-// A saved Discovery ("save and resume later") is kept for 30 days.
-const DRAFT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-
-function cleanDraftPayload(body = {}) {
-  // Consent and marketing choices are not saved: the customer confirms them when they submit.
-  const { consent, marketingOptIn, ...contact } = cleanContact(body.contact, { required: false });
-  return {
-    route: ROUTES.includes(body.route) ? body.route : 'guide',
-    step: Number.isInteger(body.step) && body.step >= 0 && body.step < 50 ? body.step : 0,
-    extended: Boolean(body.extended),
-    answers: cleanAnswers(body.answers, library),
-    narrative: cleanText(body.narrative, 8000),
-    organized: cleanOrganized(body.organized, library),
-    contact,
-  };
-}
-
-const isLive = (draft) => draft && Date.parse(draft.expiresAt) > Date.now();
-
-export async function createDraft(repo, body) {
-  const now = new Date();
-  const draft = {
-    token: crypto.randomBytes(16).toString('hex'),
-    createdAt: now.toISOString(),
-    updatedAt: now.toISOString(),
-    expiresAt: new Date(now.getTime() + DRAFT_TTL_MS).toISOString(),
-    ...cleanDraftPayload(body),
-  };
-  await repo.createDraft(draft);
-  return draft;
-}
-
-export async function getDraft(repo, token) {
-  const draft = await repo.getDraft(assertToken(token));
-  if (!isLive(draft)) throw new HttpError(404, 'Saved Discovery not found.');
-  return draft;
-}
-
-export async function updateDraft(repo, token, body) {
-  await getDraft(repo, token);
-  const now = new Date();
-  return repo.updateDraft(token, {
-    ...cleanDraftPayload(body),
-    updatedAt: now.toISOString(),
-    expiresAt: new Date(now.getTime() + DRAFT_TTL_MS).toISOString(),
-  });
 }
 
 // AI extraction of CRM Lead fields when OpenAI is configured; the rule-based organizer is

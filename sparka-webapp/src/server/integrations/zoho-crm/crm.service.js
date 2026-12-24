@@ -3,7 +3,7 @@ import { config } from '../../config/index.js';
 import { buildLeadFields } from './lead-fields.js';
 import { isWebformSuccess, toWebformBody } from './webform.js';
 
-const { zoho } = config;
+const { webform } = config.zoho;
 
 function splitName(full) {
   const parts = full.trim().split(/\s+/);
@@ -22,21 +22,20 @@ export function buildLeadRecord(submission) {
     Company: contact.company || `${contact.name} (individual)`,
     Email: contact.email || undefined,
     Phone: contact.phone || undefined,
-    Lead_Source: zoho.leadSource,
+    Lead_Source: 'Website', // every lead from this site
     Description: `Sparka Discovery ${submission.reference} via ${ROUTE_LABEL[submission.route]}`,
     ...buildLeadFields(submission),
   };
 }
 
 // Creates the Lead through the Zoho Web-to-Lead form. The form does not return the new
-// Lead's ID, so leadId stays null; the Lead can be found by Discovery Reference once that
-// field is on the form.
+// Lead's ID, so leadId stays null; the reference is in the Lead's Description.
 export async function syncSubmissionToCrm(submission) {
-  if (!config.crmEnabled) return { status: 'skipped', leadId: null, error: null };
+  if (!config.zoho.leadsEnabled) return { status: 'skipped', leadId: null, error: null };
 
   try {
-    const body = toWebformBody(buildLeadRecord(submission), zoho.webform);
-    const res = await axios.post(zoho.webform.url, body.toString(), {
+    const body = toWebformBody(buildLeadRecord(submission), webform);
+    const res = await axios.post(webform.url, body.toString(), {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       maxRedirects: 0,
       timeout: 15000,

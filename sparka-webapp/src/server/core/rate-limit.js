@@ -18,7 +18,9 @@ export const RATE_LIMITS = {
 let warned = false;
 
 // Returns null when the request may go ahead, or { status: 429, error } when it may not.
+// repo is null off Catalyst (local runs): there is no Data Store, so nothing is limited.
 export async function checkRateLimit(repo, kind, ip, now = Date.now) {
+  if (!repo) return null;
   const { windowMs, limit, message } = RATE_LIMITS[kind];
   const windowStart = Math.floor(now() / windowMs) * windowMs;
   // Only [A-Za-z0-9-] reaches the store (IPv6 colons and dots become dashes).

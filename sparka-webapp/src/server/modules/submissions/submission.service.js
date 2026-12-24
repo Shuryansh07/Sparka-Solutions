@@ -85,11 +85,11 @@ export async function createSubmission(data, library) {
     heard: buildHeard({ ...data, createdAt }, library),
   };
 
-  const crm = await syncSubmissionToCrm(submission);
-  if (crm.status === 'failed') {
+  const sync = await syncSubmissionToCrm(submission);
+  if (sync.status === 'failed') {
     throw new HttpError(424, "We couldn't send your request right now. Please try again in a moment.");
   }
-  return { ...submission, crm };
+  return { ...submission, crm: sync };
 }
 
 export const publicReceipt = (s) => ({

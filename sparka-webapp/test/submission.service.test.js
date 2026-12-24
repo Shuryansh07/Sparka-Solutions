@@ -8,6 +8,7 @@ const { default: axios } = await import('axios');
 const { createSubmission } = await import('../src/server/modules/submissions/submission.service.js');
 const { library } = await import('../src/server/modules/discovery/discovery.service.js');
 const { HttpError } = await import('../src/server/core/http-error.js');
+const { createChatTools } = await import('../src/server/modules/chat/chat.tools.js');
 
 // Real Zoho answers: a created Lead redirects to returnURL; a rejected one gets an error action.
 const OK_PAGE = '<html><body data-wf-action="redirect-self" data-wf-redirect-url="https://example.com/"><script src="/crm/javascript/CaptchaAlert.js"></script></body></html>';
@@ -36,6 +37,8 @@ test('createSubmission sends the lead to the webform and needs no data store', a
   assert.equal(posts.length, 1);
   assert.equal(posts[0].get('Company'), 'Lee Fleet');
   assert.equal(posts[0].get('Last Name'), 'Lee');
+  assert.equal(posts[0].get('Lead Source'), 'Website');
+  assert.match(posts[0].get('Description'), new RegExp(s.reference));
   assert.equal(s.crm.status, 'synced');
   assert.ok(s.heard[0].includes('Chat Assistant'));
   assert.ok(s.heard.includes('Summary: Wants dash cams for 30 vans'));
@@ -54,9 +57,8 @@ test('a rejected webform post fails the submission with a clear 424 (Slate repla
 
 test('chat follow-up reports send_failed when the webform rejects the lead, without breaking the chat', async () => {
   reply = { status: 200, data: REJECTED_PAGE };
-  const { createChatTools } = await import('../src/server/modules/chat/chat.tools.js');
   const events = [];
-  const tools = createChatTools({ repo: {}, emit: (e, d) => events.push([e, d]) });
+  const tools = createChatTools({ crm: {}, emit: (e, d) => events.push([e, d]) });
   const out = JSON.parse(await tools.execute('request_follow_up', JSON.stringify({
     name: 'Pat Lee', email: 'pat@example.com', phone: null, company: 'Lee Fleet',
     summary: 'Wants dash cams', skus: [], consent: true,

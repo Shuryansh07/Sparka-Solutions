@@ -2,8 +2,6 @@
 // Zoho saves only the fields that were added to the webform in the CRM webform builder.
 // When fields are added there, regenerate the form code and add each input's `name`
 // attribute below, keyed by the Lead field API name produced in crm.service.js.
-// Discovery_Submitted_At is not on the form (webform datetimes need Zoho's own format);
-// the Lead's Created Time records when it arrived.
 export const WEBFORM_FIELDS = {
   Company: 'Company',
   Last_Name: 'Last Name',
@@ -12,8 +10,7 @@ export const WEBFORM_FIELDS = {
   Phone: 'Phone',
   Lead_Source: 'Lead Source',
   Description: 'Description',
-  // LEADCF1 is Consent_Source (the wording version and time the customer agreed to). Discovery_Reference
-  // is not a field on the form or in Leads, so it is not sent: the reference stays in the portal receipt.
+  // LEADCF1 is Consent_Source (the wording version and time the customer agreed to).
   Consent_Source: 'LEADCF1',
   Discovery_Path: 'LEADCF2',
   Fleet_Size: 'LEADCF3',
@@ -62,4 +59,3 @@ export function isWebformSuccess(status, html) {
   if (status !== 200 || typeof html !== 'string') return false;
   return /data-wf-action=["']redirect-self["']/.test(html) || html.includes('window.location.assign');
 }
-

@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { fakeOpenAI, parseSse, textEvents, toolCallEvents } from '../../sparka-webapp/test/helpers/sse.js';
 
-process.env.STORE_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sparka-')), 'store.json');
-process.env.STORE_DRIVER = 'memory';
 process.env.OPENAI_API_KEY = 'test-key';
 process.env.CHAT_MODEL = 'test-model';
 for (const key of ['ZOHO_WEBFORM_XNQSJSDP', 'ZOHO_WEBFORM_XMIWTLD']) process.env[key] = '';
@@ -17,8 +12,13 @@ const { setOpenAIForTests } = await import('../../sparka-webapp/src/server/integ
 
 let server;
 let base;
+// Fake Zoho CRM: one approved product in the catalog.
+const crm = {
+  coql: async () => [{ id: '1', Product_Name: 'Dual dash cam', Product_Code: 'CAM-1', Product_Description: 'Front + cab' }],
+};
+
 before(() => {
-  server = createApp().listen(0);
+  server = createApp({ crmFor: () => crm }).listen(0);
   base = `http://localhost:${server.address().port}/api/chat`;
 });
 after(() => server.close());
@@ -33,7 +33,6 @@ test('status reports disabled without API key or model', () => {
   assert.equal(chatConfig({ OPENAI_API_KEY: 'k', CHAT_MODEL: 'm' }).enabled, true);
   assert.equal(chatConfig({ CHAT_MODEL: 'm' }).enabled, false);
   assert.equal(chatConfig({ OPENAI_API_KEY: 'k' }).enabled, false);
-  assert.equal(chatConfig({ OPENAI_API_KEY: 'k', CHAT_MODEL: 'm', CHAT_ENABLED: 'false' }).enabled, false);
 });
 
 test('GET /status reflects config', async () => {
@@ -79,7 +78,7 @@ test('every request sets store false, the configured model and the instructions'
 
 test('runs a tool call and continues', async () => {
   const client = fakeOpenAI([
-    toolCallEvents('search_products', { query: 'dash cam', category: null, vehicleType: null, limit: null }),
+    toolCallEvents('search_products', { query: 'dash cam', vehicleType: null, limit: null }),
     textEvents('Here are two options.'),
   ]);
   setOpenAIForTests(client);

@@ -1,17 +1,6 @@
-import { HttpError } from '../../core/http-error.js';
 import { EMAIL, PHONE, cleanText } from '../../core/validation.js';
 
 const ANSWER_STATUSES = ['answered', 'unsure', 'skipped'];
-
-export const ROUTES = ['guide', 'describe', 'talk'];
-
-// Saved-Discovery tokens are 32 hex characters (crypto.randomBytes(16)). Anything else is
-// treated as "not found", so a malformed token never reaches the data store.
-const TOKEN = /^[a-f0-9]{32}$/;
-export function assertToken(token) {
-  if (typeof token !== 'string' || !TOKEN.test(token)) throw new HttpError(404, 'Saved Discovery not found.');
-  return token;
-}
 
 export function cleanAnswers(input, library) {
   if (!input || typeof input !== 'object') return {};

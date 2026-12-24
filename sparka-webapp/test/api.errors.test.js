@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { after, before, test } from 'node:test';
 
-process.env.STORE_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sparka-')), 'store.json');
-process.env.STORE_DRIVER = 'memory';
-for (const key of ['ZOHO_WEBFORM_XNQSJSDP', 'ZOHO_WEBFORM_XMIWTLD']) process.env[key] = '';
 const { createApp } = await import('./helpers/app-server.js');
 
 let server;
@@ -65,34 +59,7 @@ test('a JSON body that is not an object → 4xx, not 500', async () => {
   assert.equal((await post('/discovery/submissions', 'null')).status, 400);
 });
 
-test('a saved Discovery can be created, resumed and updated, without saving consent', async () => {
-  const created = await post('/discovery/drafts', {
-    route: 'guide',
-    step: 2,
-    answers: { fleetSize: { status: 'answered', value: '5-24' } },
-    contact: { name: 'Pat', consent: true, marketingOptIn: true },
-  });
-  assert.equal(created.status, 201);
-  const { token } = await created.json();
-  assert.match(token, /^[a-f0-9]{32}$/);
-
-  const resumed = await (await fetch(`${base}/discovery/drafts/${token}`)).json();
-  assert.equal(resumed.step, 2);
-  assert.equal(resumed.answers.fleetSize.value, '5-24');
-  assert.equal(resumed.contact.name, 'Pat');
-  assert.equal(resumed.contact.consent, undefined);
-  assert.equal(resumed.contact.marketingOptIn, undefined);
-
-  const updated = await post(`/discovery/drafts/${token}`, { route: 'describe', narrative: 'Cameras for vans' }, 'PUT');
-  assert.equal(updated.status, 200);
-  const body = await updated.json();
-  assert.equal(body.token, token);
-  assert.equal(body.route, 'describe');
-  assert.equal(body.narrative, 'Cameras for vans');
-});
-
-test('unknown or malformed saved-Discovery tokens → 404, never a 500', async () => {
+test('the saved-Discovery API is gone: progress stays in the browser', async () => {
+  assert.equal((await post('/discovery/drafts', { route: 'guide' })).status, 404);
   assert.equal((await fetch(`${base}/discovery/drafts/${'0'.repeat(32)}`)).status, 404);
-  assert.equal((await fetch(`${base}/discovery/drafts/not-a-token`)).status, 404);
-  assert.equal((await post(`/discovery/drafts/${'0'.repeat(32)}`, { route: 'guide' }, 'PUT')).status, 404);
 });

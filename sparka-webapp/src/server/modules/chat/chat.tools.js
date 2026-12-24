@@ -2,8 +2,7 @@ import { z } from 'zod';
 import { HttpError } from '../../core/http-error.js';
 import { cleanContact, cleanText } from '../../core/validation.js';
 import { library } from '../discovery/discovery.service.js';
-import { getProduct, searchProducts } from '../products/catalog.service.js';
-import { CATEGORIES, VEHICLE_TYPES } from '../products/products.validation.js';
+import { VEHICLE_TYPES, getProduct, searchProducts } from '../products/catalog.service.js';
 import { createSubmission } from '../submissions/submission.service.js';
 
 // OpenAI strict function tools: every property is required; optional ones are nullable.
@@ -19,11 +18,10 @@ const strictTool = (name, description, properties) => ({
 const DEFINITIONS = [
   strictTool(
     'search_products',
-    'Search the Sparka product catalog. Use it before naming or recommending any product. Returns short summaries; ' +
+    'Search the Sparka product catalog (Zoho CRM Products). Use it before naming or recommending any product. Returns short summaries; ' +
       'an empty list means nothing matched.',
     {
       query: nullable({ type: 'string', description: 'Keywords in English (translate if the visitor writes in another language), e.g. "dash cam vans". Null if filtering only.' }),
-      category: { type: ['string', 'null'], enum: [...CATEGORIES, null], description: 'Approved category, or null.' },
       vehicleType: {
         type: ['string', 'null'],
         enum: [...VEHICLE_TYPES, null],
@@ -54,7 +52,6 @@ const DEFINITIONS = [
 const SCHEMAS = {
   search_products: z.object({
     query: z.string().max(200).nullable(),
-    category: z.enum(CATEGORIES).nullable(),
     vehicleType: z.string().max(80).nullable(),
     limit: z.number().int().min(1).max(10).nullable(),
   }),
@@ -70,12 +67,11 @@ const SCHEMAS = {
   }),
 };
 
-export function createChatTools({ repo, emit }) {
+export function createChatTools({ crm, emit }) {
   const handlers = {
-    async search_products({ query, category, vehicleType, limit }) {
-      const results = await searchProducts(repo, {
+    async search_products({ query, vehicleType, limit }) {
+      const results = await searchProducts(crm, {
         query: query ?? undefined,
-        category: category ?? undefined,
         vehicleType: vehicleType ?? undefined,
         limit: limit ?? undefined,
       });
@@ -84,7 +80,7 @@ export function createChatTools({ repo, emit }) {
     },
 
     async get_product({ sku }) {
-      const product = await getProduct(repo, sku);
+      const product = await getProduct(crm, sku);
       return product ? { product } : { error: 'not_found' };
     },
 

@@ -113,41 +113,6 @@ export const useDiscoveryStore = create(
 
       setError: (error) => set({ error }),
 
-      saveDraft: async (route) => {
-        set({ busy: true, error: null });
-        try {
-          const s = get();
-          const payload = draftPayload(s, route);
-          const { token } = s.draftToken
-            ? await discoveryApi.updateDraft(s.draftToken, payload).catch((err) =>
-                // An expired/unknown token gets a fresh draft instead of failing the save.
-                err.status === 404 ? discoveryApi.createDraft(payload) : Promise.reject(err)
-              )
-            : await discoveryApi.createDraft(payload);
-          set({ draftToken: token, busy: false });
-          return token;
-        } catch (err) {
-          set({ error: err.message, busy: false });
-          return null;
-        }
-      },
-
-      resumeDraft: async (token) => {
-        const draft = await discoveryApi.getDraft(token);
-        set({
-          ...initialData(),
-          answers: draft.answers || {},
-          step: draft.step || 0,
-          extended: !!draft.extended,
-          narrative: draft.narrative || '',
-          organized: draft.organized?.interests?.length || draft.organized?.fleetSize ? draft.organized : null,
-          describeStage: draft.route === 'describe' && draft.narrative ? 'review' : 'write',
-          contact: { ...emptyContact, ...draft.contact },
-          draftToken: token,
-        });
-        return draft.route;
-      },
-
       submit: async (route) => {
         const s = get();
         set({ busy: true, error: null, fieldErrors: {} });
