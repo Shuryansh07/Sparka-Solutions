@@ -103,7 +103,7 @@ export default function ConfirmationPage() {
                       {heard.map((line) => (
                         <li key={line} className="flex gap-2">
                           <span className="mt-2 size-1.5 shrink-0 rounded-full bg-spark" aria-hidden="true" />
-                          {line}
+                          <span className="whitespace-pre-line">{line}</span>
                         </li>
                       ))}
                     </ul>

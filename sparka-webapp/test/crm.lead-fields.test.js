@@ -10,46 +10,71 @@ const base = {
   contact: { name: 'Ann', email: 'a@b.co', location: 'Denver', preferredContact: 'email', bestTime: 'Mornings' },
 };
 
-test('guide route maps answers to the CRM picklist values', () => {
+test('guide route maps application answers to their own CRM fields', () => {
   const fields = buildLeadFields({
     ...base,
     route: 'guide',
     readiness: 'Research ready',
     answers: {
-      fleetSize: ok('25-99'),
-      vehicleTypes: ok(['Trailers', 'Heavy-duty trucks']),
-      interests: ok(['Cameras & Safety']),
-      objective: ok('Reduce claims'),
-      currentSolution: ok('Partially'),
-      installation: ok('Yes, please coordinate installation'),
+      applications: ok(['Vehicles & Fleets', 'Buildings & Facilities', 'Other']),
+      objective: ok('Cameras in vans and better warehouse Wi-Fi'),
+      appInterests: {
+        status: 'answered',
+        value: { vehicles: ['Cameras & Safety', 'Other'], buildings: ['Wi-Fi & Networking'] },
+        note: { vehicles: 'A partition' },
+      },
+      quantity: { status: 'answered', value: { vehicles: '2-4', buildings: 'Other' }, note: { buildings: 'Three warehouses' } },
+      appTypes: ok({ vehicles: ['Vans', 'Medium-Duty Trucks'], buildings: ['Warehouses & Distribution'] }),
+      currentSolution: { status: 'answered', value: 'Partially', note: 'Old trackers on half the vans' },
       timing: ok('Within 30 days'),
-      geography: ok('Colorado'),
+      priorities: ok(['Price', 'Integration with existing systems']),
+      appLocations: ok({ vehicles: 'Denver, CO', buildings: 'Aurora, CO; Boulder, CO' }),
       mustHaves: ok('Driver-facing camera'),
       constraints: ok('No downtime'),
       budget: ok('$10k'),
     },
+    notes: {
+      other: ['What would you like help with for your vehicle or fleet? Other: A partition'],
+      unsure: [],
+      locations: ['Vehicles & Fleets: Denver, CO', 'Buildings & Facilities: Aurora, CO; Boulder, CO'],
+    },
   });
 
-  assert.deepEqual(fields, {
-    Discovery_Path: 'Guide Me',
-    Discovery_Status: 'Research Ready',
-    Research_Ready: true,
-    Fleet_Size: '25-99',
-    Vehicle_Types: ['Trailers', 'Heavy-duty trucks'],
-    Areas_of_Interest: ['Cameras & Safety'],
-    Timing: 'Within 30 days',
-    Installation_Preference: 'Please coordinate installation',
-    Current_Solution: 'Partially',
-    Objective: 'Reduce claims',
-    Must_Haves_and_Constraints: 'Driver-facing camera\n\nNo downtime',
-    Budget_Range: '$10k',
-    Vehicle_Location: 'Colorado',
-    Preferred_Contact_Method: 'Email first',
-    Best_Time_To_Reach: 'Mornings',
-    Heard_Summary: 'Route: Guide Me\nContact: Ann',
-    Discovery_Answers_JSON: fields.Discovery_Answers_JSON,
+  assert.deepEqual(fields.Applications, ['Vehicles & Fleets', 'Buildings & Facilities', 'Other']);
+  assert.deepEqual(fields.Vehicle_Interests, ['Cameras & Safety', 'Other']);
+  assert.deepEqual(fields.Building_Interests, ['Wi-Fi & Networking']);
+  assert.equal(fields.Trailer_Interests, undefined);
+  // Vehicle_Types keeps its older lower-case spelling of the duty classes.
+  assert.deepEqual(fields.Vehicle_Types, ['Vans', 'Medium-duty trucks']);
+  assert.deepEqual(fields.Facility_Types, ['Warehouses & Distribution']);
+  assert.equal(fields.Vehicle_Quantity, '2-4');
+  assert.equal(fields.Location_Quantity, 'Other');
+  assert.equal(fields.Fleet_Size, '1-4');
+  assert.deepEqual(fields.Priorities, ['Price', 'Integration with existing systems']);
+  assert.equal(fields.Current_Solution, 'Partially');
+  assert.equal(fields.Current_Setup_Details, 'Old trackers on half the vans');
+  assert.equal(fields.Timing, 'Within 30 days');
+  assert.equal(fields.Objective, 'Cameras in vans and better warehouse Wi-Fi');
+  assert.equal(fields.Must_Haves_and_Constraints, 'Driver-facing camera\n\nNo downtime');
+  assert.equal(fields.Budget_Range, '$10k');
+  assert.equal(fields.Vehicle_Location, 'Denver, CO');
+  assert.equal(fields.Project_Locations, 'Vehicles & Fleets: Denver, CO\nBuildings & Facilities: Aurora, CO; Boulder, CO');
+  assert.equal(fields.Other_Details, 'What would you like help with for your vehicle or fleet? Other: A partition');
+  assert.equal(fields.Not_Sure_Notes, undefined);
+  assert.equal(fields.Discovery_Status, 'Research Ready');
+  assert.equal(fields.Areas_of_Interest, undefined);
+  assert.equal(JSON.parse(fields.Discovery_Answers_JSON).answers.quantity.note.buildings, 'Three warehouses');
+});
+
+test('"I\'m not sure" text goes to Not Sure Notes', () => {
+  const fields = buildLeadFields({
+    ...base,
+    route: 'guide',
+    answers: { timing: { status: 'unsure', value: null, note: 'Depends on budget' } },
+    notes: { other: [], unsure: ['When do you need a solution? Depends on budget'], locations: [] },
   });
-  assert.equal(JSON.parse(fields.Discovery_Answers_JSON).answers.fleetSize.value, '25-99');
+  assert.equal(fields.Timing, undefined);
+  assert.equal(fields.Not_Sure_Notes, 'When do you need a solution? Depends on budget');
 });
 
 test('unsure or skipped answers are not written to fields', () => {
@@ -71,9 +96,11 @@ test('guide route with organized: null and unanswered questions does not crash',
     ...base,
     route: 'guide',
     organized: null,
-    answers: { fleetSize: ok('100-499'), objective: ok('Upfit trucks') },
+    notes: null,
+    answers: { quantity: ok({ trailers: '100-499' }), objective: ok('Track trailers') },
   });
-  assert.equal(fields.Fleet_Size, '100-499');
+  assert.equal(fields.Trailer_Quantity, '100-499');
+  assert.equal(fields.Fleet_Size, undefined);
   assert.equal(fields.Timing, undefined);
   assert.equal(fields.Areas_of_Interest, undefined);
   assert.equal(fields.Installation_Preference, undefined);
@@ -147,11 +174,12 @@ test('contact consent and marketing opt-in are recorded separately and never inf
   assert.equal(both.Consent_Source, 'Website: Guide Me, wording v1 (2026-12), 2026-12-10T00:00:00.000Z');
 });
 
-test('priorities and compatibility are kept with must-haves and constraints', () => {
+test('compatibility is kept with must-haves and constraints; priorities have their own field', () => {
   const fields = buildLeadFields({
     ...base,
     route: 'guide',
     answers: { priorities: ok(['Price', 'Reliability']), compatibility: ok('Must fit 2020 Transit') },
   });
-  assert.equal(fields.Must_Haves_and_Constraints, 'Compatibility: Must fit 2020 Transit\n\nPriorities: Price, Reliability');
+  assert.equal(fields.Must_Haves_and_Constraints, 'Compatibility: Must fit 2020 Transit');
+  assert.deepEqual(fields.Priorities, ['Price', 'Reliability']);
 });

@@ -37,6 +37,20 @@ const INTERESTS = [
   'Specialty Sourcing',
 ];
 
+// Guide Me answers per application -> the Lead fields that hold them. Values were already
+// checked against the question library, whose options are the CRM picklist values.
+const APP_FIELDS = {
+  vehicles: { interests: 'Vehicle_Interests', types: 'Vehicle_Types', quantity: 'Vehicle_Quantity' },
+  trailers: { interests: 'Trailer_Interests', types: 'Trailer_Types', quantity: 'Trailer_Quantity' },
+  buildings: { interests: 'Building_Interests', types: 'Facility_Types', quantity: 'Location_Quantity' },
+  equipment: { interests: 'Equipment_Interests', types: 'Equipment_Types', quantity: 'Equipment_Quantity' },
+  industrial: { interests: 'Industrial_Interests', types: 'Industrial_System_Types', quantity: 'Industrial_Quantity' },
+};
+// Vehicle_Types already had these two values, spelled with a lower-case "duty".
+const VEHICLE_TYPE_CRM = { 'Medium-Duty Trucks': 'Medium-duty trucks', 'Heavy-Duty Trucks': 'Heavy-duty trucks' };
+// Fleet_Size (the older field) keeps being filled from the vehicle count.
+const FLEET_SIZE_FROM_COUNT = { 1: '1-4', '2-4': '1-4', '5-24': '5-24', '25-99': '25-99', '100-499': '100-499', '500+': '500+' };
+
 const TEXT_MAX = 255;
 const TEXTAREA_MAX = 32000;
 
@@ -52,19 +66,37 @@ const someOf = (values, allowed) => {
 };
 const text = (value, max) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : undefined);
 
+const list = (value) => (Array.isArray(value) && value.length ? value : undefined);
+const lines = (items) => (items?.length ? items.join('\n') : undefined);
+
+// Per-application Guide Me answers: interests, types and quantity of each selected application.
+function appFields(answers) {
+  const fields = {};
+  const interests = answered(answers, 'appInterests') || {};
+  const types = answered(answers, 'appTypes') || {};
+  const quantity = answered(answers, 'quantity') || {};
+  for (const [app, names] of Object.entries(APP_FIELDS)) {
+    fields[names.interests] = list(interests[app]);
+    fields[names.types] = list(types[app]?.map((v) => (app === 'vehicles' ? VEHICLE_TYPE_CRM[v] || v : v)));
+    fields[names.quantity] = typeof quantity[app] === 'string' ? quantity[app] : undefined;
+  }
+  // Only what was answered, so Describe-page values for the same fields are not overwritten.
+  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
+}
+
 export function buildLeadFields(submission) {
   const { route, talk, chat, narrative, readiness } = submission;
   // Submissions use null (not undefined) for parts a route does not have, e.g. organized on guide.
   const answers = submission.answers || {};
   const organized = submission.organized || {};
   const contact = submission.contact || {};
+  const notes = submission.notes || {};
+  const current = answers.currentSolution?.status === 'answered' ? answers.currentSolution : null;
 
-  const priorities = answered(answers, 'priorities');
   const mustHaves = [
     answered(answers, 'mustHaves'),
     answered(answers, 'constraints'),
     answered(answers, 'compatibility') && `Compatibility: ${answered(answers, 'compatibility')}`,
-    priorities && `Priorities: ${priorities.join(', ')}`,
   ].filter(Boolean);
   // The Describe path has no question answers; the AI organizer's must-haves stand in.
   if (!mustHaves.length && organized.mustHaves) mustHaves.push(organized.mustHaves);
@@ -79,16 +111,24 @@ export function buildLeadFields(submission) {
     Discovery_Path: PATH[route],
     Discovery_Status: STATUS[readiness],
     Research_Ready: readiness ? readiness === 'Research ready' : undefined,
-    Fleet_Size: oneOf(answered(answers, 'fleetSize') ?? organized.fleetSize, FLEET_SIZES),
-    Vehicle_Types: someOf(answered(answers, 'vehicleTypes') ?? organized.vehicleTypes, VEHICLE_TYPES),
-    Areas_of_Interest: someOf(answered(answers, 'interests') ?? organized.interests, INTERESTS),
+    // The Describe organizer fills the older fields; Guide Me fills them where they still apply.
+    Fleet_Size: oneOf(FLEET_SIZE_FROM_COUNT[answered(answers, 'quantity')?.vehicles] ?? organized.fleetSize, FLEET_SIZES),
+    Vehicle_Types: someOf(organized.vehicleTypes, VEHICLE_TYPES),
+    Areas_of_Interest: someOf(organized.interests, INTERESTS),
+    Installation_Preference: installationLabel(organized.installation),
+    ...appFields(answers),
+    Applications: list(answered(answers, 'applications')),
+    Priorities: list(answered(answers, 'priorities')),
     Timing: oneOf(answered(answers, 'timing') ?? organized.timing, TIMINGS),
-    Installation_Preference: installationLabel(answered(answers, 'installation') ?? organized.installation),
-    Current_Solution: oneOf(answered(answers, 'currentSolution') ?? organized.currentSolution, CURRENT_SOLUTIONS),
+    Current_Solution: oneOf(current?.value ?? organized.currentSolution, CURRENT_SOLUTIONS),
+    Current_Setup_Details: text(current?.note, TEXTAREA_MAX),
     Objective: text(answered(answers, 'objective') ?? organized.objective, TEXTAREA_MAX),
     Must_Haves_and_Constraints: text(mustHaves.join('\n\n'), TEXTAREA_MAX),
     Budget_Range: text(answered(answers, 'budget') ?? organized.budget, TEXT_MAX),
-    Vehicle_Location: text(answered(answers, 'geography') || organized.location || contact.location, TEXT_MAX),
+    Vehicle_Location: text(answered(answers, 'appLocations')?.vehicles || organized.location || contact.location, TEXT_MAX),
+    Project_Locations: text(lines(notes.locations), TEXTAREA_MAX),
+    Other_Details: text(lines(notes.other), TEXTAREA_MAX),
+    Not_Sure_Notes: text(lines(notes.unsure), TEXTAREA_MAX),
     Customer_Narrative: text(route === 'talk' ? talk?.topic : narrative, TEXTAREA_MAX),
     Preferred_Contact_Method: CONTACT_METHOD[talk?.method || contact.preferredContact],
     Best_Time_To_Reach: text(contact.bestTime, TEXT_MAX),

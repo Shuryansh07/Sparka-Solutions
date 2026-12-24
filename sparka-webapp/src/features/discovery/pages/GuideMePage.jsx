@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Check, HelpCircle, Loader2, Pencil, Plus, Send } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from '@/shared/router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -11,7 +11,7 @@ import Notice from '@/shared/components/Notice';
 import ContactFields from '../components/ContactFields';
 import DiscoveryShell from '../components/DiscoveryShell';
 import QuestionStep from '../components/QuestionStep';
-import { buildGuideSteps, formatAnswer, formatContact, validateContact } from '../lib/flow';
+import { NOT_PROVIDED, buildGuideSteps, formatAnswer, formatContact, selectedApps, validateContact, wordingFor } from '../lib/flow';
 import { useDiscoveryStore } from '../store/discovery.store';
 
 const stepMotion = {
@@ -30,20 +30,25 @@ function StepHeading({ title, help }) {
 }
 
 function Review({ steps, onEdit }) {
+  const library = useDiscoveryStore((s) => s.library);
   const answers = useDiscoveryStore((s) => s.answers);
   const contact = useDiscoveryStore((s) => s.contact);
+  const apps = selectedApps(library, answers);
   const questionSteps = steps.map((s, i) => ({ ...s, index: i })).filter((s) => s.type === 'question');
   const contactIndex = steps.findIndex((s) => s.type === 'contact');
 
   const rows = [
-    ...questionSteps.map(({ question, index }) => ({
-      key: question.id,
-      label: question.prompt,
-      value: formatAnswer(answers[question.id]) || 'Not answered',
-      muted: answers[question.id]?.status !== 'answered',
-      editLabel: `Edit: ${question.prompt}`,
-      index,
-    })),
+    ...questionSteps.map(({ question, index }) => {
+      const { prompt } = wordingFor(question, apps);
+      return {
+        key: question.id,
+        label: prompt,
+        value: formatAnswer(question, answers[question.id], library) || NOT_PROVIDED,
+        muted: answers[question.id]?.status !== 'answered',
+        editLabel: `Edit: ${prompt}`,
+        index,
+      };
+    }),
     {
       key: 'contact',
       label: 'How we’ll reach you',
@@ -55,12 +60,15 @@ function Review({ steps, onEdit }) {
 
   return (
     <div className="grid gap-6">
-      <StepHeading title="Here’s what we heard" help="Check this is right. You can edit anything before sending." />
+      <StepHeading
+        title="Review my answers"
+        help="Check this is right. Edit any section and you’ll come straight back here. Nothing is sent until you press Send to Sparka."
+      />
       <dl className="divide-y rounded-xl border">
         {rows.map((r) => (
           <div key={r.key} className="group grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-1 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]">
             <dt className="text-sm text-muted-foreground">{r.label}</dt>
-            <dd className={`col-start-1 row-start-2 text-[15px] font-medium sm:col-start-2 sm:row-start-1 ${r.muted ? 'text-muted-foreground italic' : ''}`}>
+            <dd className={`col-start-1 row-start-2 text-[15px] font-medium whitespace-pre-line sm:col-start-2 sm:row-start-1 ${r.muted ? 'text-muted-foreground italic' : ''}`}>
               {r.value}
             </dd>
             <Button
@@ -97,6 +105,8 @@ export default function GuideMePage() {
   const headingRef = useRef(null);
   const cardRef = useRef(null);
   const prevIndex = useRef(0);
+  // Set when the customer opens a section from the review: Continue then returns to the review.
+  const [fromReview, setFromReview] = useState(false);
   const s = useDiscoveryStore();
   const { library, libraryError, loadLibrary, answers, extended, step, busy, error } = s;
 
@@ -153,19 +163,38 @@ export default function GuideMePage() {
     cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const reviewIndex = steps.findIndex((x) => x.type === 'review');
+
   const next = () => {
     if (current.type === 'question' && !answers[current.question.id]) s.markAnswer(current.question.id, 'skipped');
     if (current.type === 'contact') {
       const errors = validateContact(s.contact);
       if (Object.keys(errors).length) return s.setFieldErrors(errors);
     }
+    if (fromReview) {
+      setFromReview(false);
+      // Changing the applications can add questions; those come before the review.
+      const firstNew = steps.findIndex((x, i) => i > index && x.type === 'question' && !answers[x.question.id]);
+      return go(firstNew !== -1 && firstNew < reviewIndex ? firstNew : reviewIndex);
+    }
     go(index + 1);
   };
 
-  const markAndNext = (status) => {
-    s.markAnswer(current.question.id, status);
+  const skip = () => {
+    s.markAnswer(current.question.id, 'skipped');
+    if (fromReview) {
+      setFromReview(false);
+      return go(reviewIndex);
+    }
     go(index + 1);
   };
+
+  const editFromReview = (to) => {
+    setFromReview(true);
+    go(to);
+  };
+
+  const unsure = current.type === 'question' && answers[current.question.id]?.status === 'unsure';
 
   const onSubmit = async () => {
     if (await s.submit('guide')) navigate('/discovery/thanks');
@@ -177,7 +206,7 @@ export default function GuideMePage() {
     <DiscoveryShell
       route="guide"
       title="Guide Me"
-      intro="A few quick, adaptive questions, usually 3 to 5 and about 2–4 minutes. Skip anything you like."
+      intro="Six quick questions, tailored to what you’re working on. About 2–3 minutes. Skip anything you like."
     >
       <Card ref={cardRef} className="scroll-mt-24 gap-0 overflow-hidden">
         <div className="grid gap-3 border-b bg-steel/60 px-6 py-4 md:px-9">
@@ -211,7 +240,7 @@ export default function GuideMePage() {
                   </motion.span>
                   <StepHeading
                     title="That’s enough for us to start researching."
-                    help="Want to add a few optional details, like timing, location, constraints or budget? It takes about a minute and helps us come prepared. Totally up to you."
+                    help="Want to add a few optional details, like types, priorities, locations or budget? It takes about a minute and helps us come prepared. Totally up to you."
                   />
                   <div className="flex flex-wrap gap-3">
                     <Button type="button" variant="outline" size="lg" onClick={() => s.setExtended(true)}>
@@ -234,7 +263,7 @@ export default function GuideMePage() {
                 </div>
               )}
 
-              {current.type === 'review' && <Review steps={steps} onEdit={go} />}
+              {current.type === 'review' && <Review steps={steps} onEdit={editFromReview} />}
             </motion.div>
           </AnimatePresence>
 
@@ -258,17 +287,19 @@ export default function GuideMePage() {
           <div className="flex flex-wrap items-center justify-end gap-2 max-sm:w-full">
             {current.type === 'question' && (
               <>
-                <Button type="button" variant="ghost" onClick={() => markAndNext('skipped')}>
+                <Button type="button" variant="ghost" onClick={skip}>
                   Skip
                 </Button>
-                <Button type="button" variant="outline" onClick={() => markAndNext('unsure')}>
-                  <HelpCircle /> I’m not sure
-                </Button>
+                {!unsure && (
+                  <Button type="button" variant="outline" onClick={() => s.markAnswer(current.question.id, 'unsure')}>
+                    <HelpCircle /> I’m not sure
+                  </Button>
+                )}
               </>
             )}
             {(current.type === 'question' || current.type === 'contact') && (
               <Button type="button" onClick={next} className="group">
-                {current.type === 'contact' ? 'Review my answers' : 'Continue'}
+                {fromReview ? 'Back to review' : current.type === 'contact' ? 'Review my answers' : 'Continue'}
                 <ArrowRight className="transition-transform group-hover:translate-x-1" />
               </Button>
             )}

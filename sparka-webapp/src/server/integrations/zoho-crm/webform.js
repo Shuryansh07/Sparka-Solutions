@@ -33,6 +33,27 @@ export const WEBFORM_FIELDS = {
   Contact_Consent: 'LEADCF56',
   // Separate explicit marketing consent; never inferred from an inquiry. Default unchecked in Zoho.
   Marketing_Opt_In: 'LEADCF57',
+  // Guide Me by application (feedback v1.4), added to the webform on 2026-12-24.
+  Applications: 'LEADCF25',
+  Vehicle_Interests: 'LEADCF26',
+  Trailer_Interests: 'LEADCF27',
+  Building_Interests: 'LEADCF28',
+  Equipment_Interests: 'LEADCF29',
+  Industrial_Interests: 'LEADCF30',
+  Trailer_Types: 'LEADCF31',
+  Facility_Types: 'LEADCF44',
+  Equipment_Types: 'LEADCF33',
+  Industrial_System_Types: 'LEADCF34',
+  Vehicle_Quantity: 'LEADCF35',
+  Trailer_Quantity: 'LEADCF36',
+  Location_Quantity: 'LEADCF37',
+  Equipment_Quantity: 'LEADCF38',
+  Industrial_Quantity: 'LEADCF39',
+  Priorities: 'LEADCF24',
+  Current_Setup_Details: 'LEADCF40',
+  Project_Locations: 'LEADCF41',
+  Other_Details: 'LEADCF42',
+  Not_Sure_Notes: 'LEADCF43',
 };
 
 // Fixed inputs every Zoho webform post needs. actionType is base64 for "Leads";

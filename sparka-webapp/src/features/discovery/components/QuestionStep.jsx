@@ -1,76 +1,47 @@
 'use client';
 
-import { Info } from 'lucide-react';
-import { useState } from 'react';
-import Field from '@/shared/components/Field';
-import LocationPicker from '@/shared/components/LocationPicker';
-import OptionGroup from '@/shared/components/OptionGroup';
+import { Info, MessageSquare } from 'lucide-react';
+import { Link } from '@/shared/router';
+import { otherApplicationOnly, selectedApps, wordingFor } from '../lib/flow';
 import { useDiscoveryStore } from '../store/discovery.store';
-import DictationButton, { appendTranscript } from './DictationButton';
-
-const MAX_ANSWER = 4000;
+import QuestionInputs from './QuestionInputs';
 
 export default function QuestionStep({ question }) {
-  const answer = useDiscoveryStore((s) => s.answers[question.id]);
-  const setAnswer = useDiscoveryStore((s) => s.setAnswer);
-  const value = answer?.status === 'answered' ? answer.value : question.type === 'multi' ? [] : '';
-  const onChange = (v) => setAnswer(question.id, v);
-  const [voiceError, setVoiceError] = useState(null);
-  const multiline = question.type === 'textarea';
+  const library = useDiscoveryStore((s) => s.library);
+  const answers = useDiscoveryStore((s) => s.answers);
+  const answer = answers[question.id];
+  const apps = selectedApps(library, answers);
+  // Split questions with one application selected use that application's own wording.
+  const own = question.perApp && apps.length === 1 ? question.byApp?.[apps[0].id] : null;
+  const { prompt, help } = own ? { prompt: own.prompt, help: own.help || question.help } : wordingFor(question, apps);
 
   return (
     <div className="grid gap-6">
       <div>
         <h2 id={`q-${question.id}`} className="type-wide text-[clamp(22px,2.6vw,30px)] leading-tight font-bold">
-          {question.prompt}
+          {prompt}
         </h2>
-        {question.help && <p className="mt-2 text-muted-foreground">{question.help}</p>}      </div>
+        {help && <p className="mt-2 text-muted-foreground">{help}</p>}
+      </div>
 
-      {answer && answer.status !== 'answered' && (
-        <p className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-sm text-muted-foreground">
-          <Info className="size-4 shrink-0" aria-hidden="true" />
-          Marked as {answer.status === 'unsure' ? '“Not sure yet”' : 'skipped'}. Choose an answer to change it.
+      {question.id === 'objective' && otherApplicationOnly(library, answers) && (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-secondary px-3 py-2.5 text-sm text-muted-foreground">
+          <MessageSquare className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          Something we don’t list? A person will review it with you.
+          <Link to="/discovery/talk" className="font-medium text-primary underline-offset-4 hover:underline">
+            Talk to a person
+          </Link>
         </p>
       )}
 
-      {(question.type === 'single' || question.type === 'multi') && (
-        <OptionGroup
-          label={question.prompt}
-          options={question.options}
-          multiple={question.type === 'multi'}
-          value={value}
-          onChange={onChange}
-        />
+      {answer?.status === 'skipped' && (
+        <p className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-sm text-muted-foreground">
+          <Info className="size-4 shrink-0" aria-hidden="true" />
+          You skipped this. Choose an answer to change it.
+        </p>
       )}
-      {question.id === 'geography' && (
-        <LocationPicker multiple label="Locations" value={typeof value === 'string' ? value : ''} onChange={onChange} />
-      )}
-      {(question.type === 'text' || question.type === 'textarea') && question.id !== 'geography' && (
-        <div className="grid gap-3">
-          <Field
-            as={multiline ? 'textarea' : 'input'}
-            label="Your answer"
-            placeholder={question.placeholder}
-            value={value}
-            maxLength={MAX_ANSWER}
-            onChange={(e) => onChange(e.target.value)}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[13px] text-muted-foreground" aria-live="polite">
-              {voiceError ? <span className="font-medium text-destructive">{voiceError}</span> : 'Prefer to talk? Tap the mic, speak, then tap again to stop.'}
-            </p>
-            <DictationButton
-              onError={setVoiceError}
-              onText={(text) => {
-                // Read the latest answer: the user may have kept typing while we transcribed.
-                const latest = useDiscoveryStore.getState().answers[question.id];
-                const current = latest?.status === 'answered' && typeof latest.value === 'string' ? latest.value : '';
-                onChange(appendTranscript(current, text, { multiline, maxLength: MAX_ANSWER }));
-              }}
-            />
-          </div>
-        </div>
-      )}
+
+      <QuestionInputs question={question} />
     </div>
   );
 }

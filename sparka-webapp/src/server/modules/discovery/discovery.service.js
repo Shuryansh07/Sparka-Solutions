@@ -10,10 +10,11 @@ import questionLibrary from './data/question-library.json' with { type: 'json' }
 
 export const library = questionLibrary;
 
-// Research can begin once we know the area and the goal; quoting always needs a human consultation first.
-function readinessOf({ route, answers, narrative, organized }) {
+// Research can begin once we know the application and the goal; quoting always needs a
+// human consultation first.
+export function readinessOf({ route, answers, narrative, organized }) {
   const hasArea =
-    answers?.interests?.status === 'answered' || (route === 'describe' && organized?.interests?.length);
+    answers?.applications?.status === 'answered' || (route === 'describe' && organized?.interests?.length);
   const hasGoal = answers?.objective?.status === 'answered' || (route === 'describe' && narrative);
   return hasArea && hasGoal ? 'Research ready' : 'Discovery incomplete';
 }

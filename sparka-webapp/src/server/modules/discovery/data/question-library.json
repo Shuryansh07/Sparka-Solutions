@@ -1,24 +1,417 @@
 {
-  "version": "1.1.0",
+  "version": "2.0.0",
   "status": "draft",
-  "approvedBy": "Pending Sparka approval (Jeremiah Jessop). Wording follows the Helios specification, sheet AI QUESTIONS.",
-  "notes": "Core path follows the specification: goal, scale, current setup, priorities, timing and installation (normally 3-5 questions, max 7 unless the customer opts in to more). Option values for fleetSize, interests, vehicleTypes, timing, installation and currentSolution must match the Zoho CRM picklists exactly. Changes to this library or its order require management approval. AI may only select and rephrase approved questions.",
-  "maxQuestions": 7,
+  "approvedBy": "Pending Sparka approval (Jeremiah Jessop). Wording follows the Website & Guide Me feedback v1.4 (23 Dec 2026).",
+  "notes": "Guide Me starts with the application and tailors the next questions to it. Core path: application, goal, interests, quantity, current setup, timing (6 questions). Optional details (types, priorities, compatibility, budget, locations, must-haves, constraints) are offered at the checkpoint. Questions marked perApp show one section per selected application on the same screen and keep the answers separate. Option values must match the Zoho CRM picklists exactly. Questions with tier 'organizer' are not asked in Guide Me: they hold the picklists the I'll Tell You What I Need organizer fills. Changes to this library or its order require management approval.",
+  "maxQuestions": 6,
+  "other": "Other",
+  "applications": [
+    { "id": "vehicles", "label": "Vehicles & Fleets", "description": "Personal and commercial vehicles of all types." },
+    { "id": "trailers", "label": "Trailers & Containers", "description": "Cargo, utility and mobile storage units." },
+    { "id": "buildings", "label": "Buildings & Facilities", "description": "Offices, warehouses, retail spaces, campuses and commercial properties." },
+    { "id": "equipment", "label": "Equipment & Assets", "description": "Tools, machinery and movable equipment." },
+    { "id": "industrial", "label": "Industrial Systems", "description": "Manufacturing, production equipment and plant systems." }
+  ],
   "questions": [
+    {
+      "id": "applications",
+      "tier": "core",
+      "type": "multi",
+      "prompt": "What’s your application?",
+      "help": "Select all that apply. We’ll tailor the next questions to what you’re working on.",
+      "options": [
+        { "value": "Vehicles & Fleets", "description": "Personal and commercial vehicles of all types." },
+        { "value": "Trailers & Containers", "description": "Cargo, utility and mobile storage units." },
+        { "value": "Buildings & Facilities", "description": "Offices, warehouses, retail spaces, campuses and commercial properties." },
+        { "value": "Equipment & Assets", "description": "Tools, machinery and movable equipment." },
+        { "value": "Industrial Systems", "description": "Manufacturing, production equipment and plant systems." },
+        { "value": "Other", "description": "Something else? Describe your application." }
+      ],
+      "other": { "label": "Tell us about your application", "placeholder": "e.g., Boats and marine equipment at our dock." }
+    },
     {
       "id": "objective",
       "tier": "core",
       "type": "textarea",
-      "prompt": "What are you trying to accomplish for your fleet?",
-      "help": "In your own words: the problem, the goal, or what prompted you to reach out. “Not sure yet” is fine too.",
-      "placeholder": "e.g. We need forward and driver-facing cameras on 30 vans to reduce claims..."
+      "prompt": "What are you looking to improve or put in place?",
+      "help": "In your own words, tell us about your goal, the problem you’re trying to solve, or what prompted you to reach out. It’s okay if you’re still figuring it out.",
+      "placeholder": "e.g., Describe what you’d like to install or improve.",
+      "byApp": {
+        "vehicles": { "prompt": "What are you trying to accomplish with your vehicle or fleet?", "placeholder": "e.g., I’d like a touchscreen and backup camera in my car." },
+        "trailers": { "prompt": "What are you trying to accomplish with your trailers or containers?", "placeholder": "e.g., We need to track our trailers and monitor cargo temperature." },
+        "buildings": { "prompt": "What are you trying to accomplish at your buildings or facilities?", "placeholder": "e.g., We need better Wi-Fi coverage at our warehouses." },
+        "equipment": { "prompt": "What are you trying to accomplish with your equipment or assets?", "placeholder": "e.g., We want to track our rental equipment and see where it is." },
+        "industrial": { "prompt": "What are you trying to accomplish with your industrial systems?", "placeholder": "e.g., We want to monitor temperature on our production line." }
+      }
+    },
+    {
+      "id": "appInterests",
+      "tier": "core",
+      "type": "multi",
+      "perApp": true,
+      "prompt": "What would you like help with?",
+      "help": "Choose as many as you like. Select Other to describe anything we missed, or Skip if you’re still exploring.",
+      "byApp": {
+        "vehicles": {
+          "prompt": "What would you like help with for your vehicle or fleet?",
+          "options": [
+            { "value": "Cameras & Safety", "description": "Dash cams, backup cameras and other visibility equipment." },
+            { "value": "GPS & Tracking", "description": "Vehicle location, mileage and fleet tracking tools." },
+            { "value": "Racks & Storage", "description": "Roof and ladder racks, shelving, drawers and cargo organization." },
+            { "value": "Displays & Audio", "description": "Touchscreens, navigation, speakers and audio upgrades." },
+            { "value": "Lighting & Electrical", "description": "Interior, exterior and auxiliary lighting, plus electrical accessories." },
+            { "value": "Power & Charging", "description": "Inverters, auxiliary batteries and charging equipment." },
+            { "value": "Internet & Connectivity", "description": "Mobile Wi-Fi, cellular routers and connectivity equipment." },
+            { "value": "Upfitting & Accessories", "description": "Work vehicle layouts, specialty equipment and practical accessories." },
+            { "value": "Other", "description": "Describe a need that isn’t listed here." }
+          ],
+          "other": { "label": "Tell us what else you need for your vehicle or fleet", "placeholder": "e.g., A partition and lockable storage for tools." }
+        },
+        "trailers": {
+          "prompt": "What would you like help with for your trailer or container?",
+          "options": [
+            { "value": "GPS & Tracking", "description": "Track trailer or container location and movement." },
+            { "value": "Cargo & Door Monitoring", "description": "See when doors open or close and whether cargo is present." },
+            { "value": "Temperature & Cold Chain", "description": "Monitor cargo temperature and receive alerts when conditions change." },
+            { "value": "Cameras & Visibility", "description": "Improve visibility around the trailer or inside the cargo area." },
+            { "value": "Lighting & Electrical", "description": "Add or improve cargo, task and exterior lighting." },
+            { "value": "Power & Charging", "description": "Explore battery, charging or solar options for onboard equipment." },
+            { "value": "Racks & Storage", "description": "Organize cargo with shelving, racks and securement systems." },
+            { "value": "Security & Access", "description": "Explore locks, tamper alerts and controlled access for trailers or containers." },
+            { "value": "Other", "description": "Describe what you need for your trailer or container." }
+          ],
+          "other": { "label": "Tell us what else you need for your trailer or container", "placeholder": "e.g., Humidity monitoring for stored materials." }
+        },
+        "buildings": {
+          "prompt": "What would you like help with at your buildings or facilities?",
+          "options": [
+            { "value": "Cameras & Surveillance", "description": "Monitor entrances, work areas and property with cameras." },
+            { "value": "Access & Intercoms", "description": "Manage entry and communicate with visitors at doors." },
+            { "value": "Wi-Fi & Networking", "description": "Improve network connections and wireless coverage." },
+            { "value": "Audio & Video", "description": "Equip meeting rooms, shared spaces and displays." },
+            { "value": "Lighting & Controls", "description": "Explore lighting schedules, occupancy sensors and controls." },
+            { "value": "Building Controls & Monitoring", "description": "Monitor building conditions or explore connected building controls." },
+            { "value": "Warehouse & Asset Tracking", "description": "Explore scanning and tracking for inventory and equipment." },
+            { "value": "Power & Backup", "description": "Explore backup power and protection for critical electronics." },
+            { "value": "Other", "description": "Describe what you need for your building or facility." }
+          ],
+          "other": { "label": "Tell us what else you need for your building or facility", "placeholder": "e.g., Digital signage in our lobby." }
+        },
+        "equipment": {
+          "prompt": "What would you like help with for your equipment or assets?",
+          "options": [
+            { "value": "GPS & Tracking", "description": "Track the location and movement of equipment." },
+            { "value": "Tags & Inventory", "description": "Identify tools and assets with tags or scans." },
+            { "value": "Usage & Runtime", "description": "Track operating hours and equipment use." },
+            { "value": "Condition Monitoring", "description": "Monitor equipment health and changes in operating conditions." },
+            { "value": "Cameras & Visibility", "description": "Improve visibility around equipment." },
+            { "value": "Access & Authorization", "description": "Explore who can access or operate equipment." },
+            { "value": "Connectivity & Gateways", "description": "Connect equipment and sensors to a monitoring system." },
+            { "value": "Power & Charging", "description": "Explore charging and power options for equipment electronics." },
+            { "value": "Other", "description": "Describe what you need for your equipment or assets." }
+          ],
+          "other": { "label": "Tell us what else you need for your equipment or assets", "placeholder": "e.g., Theft alerts for equipment left on jobsites." }
+        },
+        "industrial": {
+          "prompt": "What would you like help with for your industrial systems?",
+          "options": [
+            { "value": "Sensors & Instrumentation", "description": "Measure temperature, pressure, flow, level or position." },
+            { "value": "Automation & Controls", "description": "Explore controllers and operator interfaces for machinery." },
+            { "value": "Industrial Networking", "description": "Connect machines and systems over industrial networks." },
+            { "value": "Monitoring & Dashboards", "description": "View equipment and process information in one place." },
+            { "value": "Machine Vision & Inspection", "description": "Explore cameras that inspect products or read codes." },
+            { "value": "Condition Monitoring", "description": "Monitor changes in machinery health and operating conditions." },
+            { "value": "Power & Energy Monitoring", "description": "Explore meters for energy use and electrical quality." },
+            { "value": "Signaling & Alerts", "description": "Explore status lights and notifications for equipment." },
+            { "value": "Other", "description": "Describe what you need for your industrial system." }
+          ],
+          "other": { "label": "Tell us what else you need for your industrial systems", "placeholder": "e.g., Vibration alerts on our main pumps." }
+        }
+      }
+    },
+    {
+      "id": "quantity",
+      "tier": "core",
+      "type": "single",
+      "perApp": true,
+      "prompt": "About how many are involved?",
+      "help": "An estimate is fine.",
+      "byApp": {
+        "vehicles": {
+          "prompt": "About how many vehicles are involved?",
+          "help": "An estimate is fine. One vehicle is welcome.",
+          "options": [
+            { "value": "1", "label": "1 vehicle" },
+            { "value": "2-4", "label": "2-4 vehicles" },
+            { "value": "5-24", "label": "5-24 vehicles" },
+            { "value": "25-99", "label": "25-99 vehicles" },
+            { "value": "100-499", "label": "100-499 vehicles" },
+            { "value": "500+", "label": "500+ vehicles" },
+            { "value": "Other", "label": "Other" }
+          ],
+          "other": { "label": "Enter your vehicle count or add a note", "placeholder": "e.g., 12 vehicles, approximately 75, or I’m not sure yet." }
+        },
+        "trailers": {
+          "prompt": "About how many trailers or containers are involved?",
+          "help": "An estimate is fine. One trailer or container is welcome.",
+          "options": [
+            { "value": "1", "label": "1 trailer or container" },
+            { "value": "2-4", "label": "2-4" },
+            { "value": "5-24", "label": "5-24" },
+            { "value": "25-99", "label": "25-99" },
+            { "value": "100-499", "label": "100-499" },
+            { "value": "500+", "label": "500+" },
+            { "value": "Other", "label": "Other" }
+          ],
+          "other": { "label": "Enter your count or add a note", "placeholder": "e.g., 8 trailers, approximately 40, or I’m not sure yet." }
+        },
+        "buildings": {
+          "prompt": "About how many locations are involved?",
+          "help": "An estimate is fine. A single location is welcome.",
+          "options": [
+            { "value": "1", "label": "1 location" },
+            { "value": "2-4", "label": "2-4 locations" },
+            { "value": "5-24", "label": "5-24 locations" },
+            { "value": "25-99", "label": "25-99 locations" },
+            { "value": "100+", "label": "100+ locations" },
+            { "value": "Other", "label": "Other" }
+          ],
+          "other": { "label": "Enter your location count or add a note", "placeholder": "e.g., 3 warehouses and an office, or I’m not sure yet." }
+        },
+        "equipment": {
+          "prompt": "About how many pieces of equipment or assets are involved?",
+          "help": "An estimate is fine. A single piece of equipment is welcome.",
+          "options": [
+            { "value": "1", "label": "1 piece of equipment" },
+            { "value": "2-4", "label": "2-4" },
+            { "value": "5-24", "label": "5-24" },
+            { "value": "25-99", "label": "25-99" },
+            { "value": "100-499", "label": "100-499" },
+            { "value": "500+", "label": "500+" },
+            { "value": "Other", "label": "Other" }
+          ],
+          "other": { "label": "Enter your count or add a note", "placeholder": "e.g., 20 generators, approximately 150 tools, or I’m not sure yet." }
+        },
+        "industrial": {
+          "prompt": "About how many industrial systems are involved?",
+          "help": "An estimate is fine. A single system or production line is welcome.",
+          "options": [
+            { "value": "1", "label": "1 system or line" },
+            { "value": "2-4", "label": "2-4" },
+            { "value": "5-24", "label": "5-24" },
+            { "value": "25-99", "label": "25-99" },
+            { "value": "100+", "label": "100+" },
+            { "value": "Other", "label": "Other" }
+          ],
+          "other": { "label": "Enter your count or add a note", "placeholder": "e.g., 2 mixing lines, or I’m not sure yet." }
+        }
+      }
+    },
+    {
+      "id": "currentSolution",
+      "tier": "core",
+      "type": "single",
+      "prompt": "Do you already have something in place today?",
+      "options": ["Yes", "Partially", "No"],
+      "detail": {
+        "showFor": ["Yes", "Partially"],
+        "label": "What do you have in place today?",
+        "placeholder": "e.g., We use a basic system at one location and want to expand it."
+      }
+    },
+    {
+      "id": "timing",
+      "tier": "core",
+      "type": "single",
+      "prompt": "When do you need a solution?",
+      "options": ["Immediately", "Within 30 days", "1-3 months", "3+ months", "Just exploring"]
+    },
+    {
+      "id": "appTypes",
+      "tier": "extended",
+      "type": "multi",
+      "perApp": true,
+      "prompt": "What types are involved?",
+      "help": "Select all that apply.",
+      "byApp": {
+        "vehicles": {
+          "prompt": "What types of vehicles are involved?",
+          "options": [
+            { "value": "Passenger Cars & SUVs", "description": "Passenger cars, crossovers and SUVs used for personal or commercial travel." },
+            { "value": "Pickups", "description": "Pickup trucks, including personal and work pickups." },
+            { "value": "Vans", "description": "Passenger, cargo and service vans." },
+            { "value": "Medium-Duty Trucks", "description": "Mid-size work trucks, including delivery and vocational trucks." },
+            { "value": "Heavy-Duty Trucks", "description": "Heavy trucks and tractors used for hauling or vocational work." },
+            { "value": "Buses & Shuttles", "description": "Buses, minibuses and shuttle vehicles." },
+            { "value": "Service & Specialty Vehicles", "description": "Specialized vehicles such as utility, emergency or service units." },
+            { "value": "RVs & Motorhomes", "description": "Motorhomes and recreational vehicles." },
+            { "value": "Motorcycles & Scooters", "description": "Motorcycles and scooters used on the road." },
+            { "value": "Other", "description": "Describe another type of vehicle." }
+          ],
+          "other": { "label": "Tell us what other vehicles are involved", "placeholder": "e.g., We have six low-speed utility vehicles." }
+        },
+        "trailers": {
+          "prompt": "What types of trailers or containers are involved?",
+          "options": [
+            { "value": "Enclosed Cargo & Dry Vans", "description": "Enclosed trailers used to transport and protect cargo." },
+            { "value": "Refrigerated Trailers", "description": "Temperature-controlled trailers used for perishable or sensitive cargo." },
+            { "value": "Flatbeds & Lowboys", "description": "Open trailers used to transport heavy, oversized or unusually shaped loads." },
+            { "value": "Utility & Equipment Trailers", "description": "Trailers used to haul tools, landscaping equipment and machinery." },
+            { "value": "Dump & Hopper Trailers", "description": "Trailers used to transport loose materials, aggregates or bulk commodities." },
+            { "value": "Tank Trailers", "description": "Tank-equipped trailers used to transport liquids, gases or dry bulk materials." },
+            { "value": "Livestock & Horse Trailers", "description": "Specialized trailers used to transport animals." },
+            { "value": "Mobile & Specialty Trailers", "description": "Mobile workshops, offices, concession trailers and other specialized units." },
+            { "value": "Shipping Containers", "description": "Standard or high-cube containers used for freight and shipping." },
+            { "value": "Refrigerated Containers", "description": "Temperature-controlled shipping or storage containers." },
+            { "value": "Specialty Containers", "description": "Open-top, flat-rack, tank and other specialized containers." },
+            { "value": "Portable Storage Containers", "description": "Movable containers used for on-site storage." },
+            { "value": "Intermodal Chassis", "description": "Trailer frames used to transport shipping containers." },
+            { "value": "Other", "description": "Describe another type of trailer or container." }
+          ],
+          "other": { "label": "Tell us what other trailers or containers are involved", "placeholder": "e.g., We have three mobile workshop trailers." }
+        },
+        "buildings": {
+          "prompt": "What types of buildings or facilities are involved?",
+          "options": [
+            { "value": "Offices & Administration", "description": "Offices, corporate buildings and administrative spaces." },
+            { "value": "Warehouses & Distribution", "description": "Storage buildings, distribution centers and fulfillment facilities." },
+            { "value": "Retail & Shopping", "description": "Stores, shopping centers and showrooms." },
+            { "value": "Restaurants & Food Service", "description": "Restaurants, cafés, cafeterias and commercial kitchens." },
+            { "value": "Schools & Campuses", "description": "Schools, universities and educational facilities." },
+            { "value": "Healthcare & Senior Care", "description": "Hospitals, clinics and assisted living facilities." },
+            { "value": "Hotels & Lodging", "description": "Hotels, motels, resorts and guest accommodations." },
+            { "value": "Apartments & Residential", "description": "Apartment buildings, condos and residential properties." },
+            { "value": "Government & Public Safety", "description": "Government buildings, municipal facilities and public safety buildings." },
+            { "value": "Recreation & Entertainment", "description": "Gyms, theaters, stadiums and recreation centers." },
+            { "value": "Worship & Community", "description": "Churches, religious facilities and community centers." },
+            { "value": "Service & Repair Shops", "description": "Workshops, vehicle repair shops and service facilities." },
+            { "value": "Data Centers & Laboratories", "description": "Server facilities, research laboratories and technical spaces." },
+            { "value": "Parking & Transit Facilities", "description": "Parking garages, transit stations and transportation terminals." },
+            { "value": "Utility Facilities", "description": "Water treatment, power and utility buildings." },
+            { "value": "Agricultural Facilities", "description": "Barns, greenhouses and agricultural buildings." },
+            { "value": "Mixed-Use Buildings", "description": "Properties combining residential, commercial or other uses." },
+            { "value": "Other", "description": "Describe another type of building or facility." }
+          ],
+          "other": { "label": "Tell us what other buildings or facilities are involved", "placeholder": "e.g., We operate four agricultural storage buildings." }
+        },
+        "equipment": {
+          "prompt": "What types of equipment or assets are involved?",
+          "options": [
+            { "value": "Construction & Earthmoving", "description": "Excavators, loaders, dozers and construction machinery." },
+            { "value": "Lifting & Access Equipment", "description": "Cranes, boom lifts and scissor lifts." },
+            { "value": "Forklifts & Material Handling", "description": "Forklifts, pallet equipment and material handlers." },
+            { "value": "Agricultural Equipment", "description": "Tractors, combines and farming equipment." },
+            { "value": "Landscaping & Grounds", "description": "Mowers and grounds-maintenance equipment." },
+            { "value": "Forestry & Mining", "description": "Forestry machinery, quarry and mining equipment." },
+            { "value": "Generators & Mobile Power", "description": "Portable generators and mobile power units." },
+            { "value": "Pumps & Fluid Handling", "description": "Portable pumps and fluid-transfer equipment." },
+            { "value": "Compressors & Pneumatics", "description": "Air compressors and pneumatic equipment." },
+            { "value": "Tools & Attachments", "description": "Trackable tools, buckets and equipment attachments." },
+            { "value": "Surveying & Inspection", "description": "Measuring instruments, scanners and inspection equipment." },
+            { "value": "Portable IT & AV", "description": "Mobile computing, displays and audiovisual equipment." },
+            { "value": "Cleaning & Maintenance", "description": "Commercial scrubbers and cleaning machines." },
+            { "value": "Specialty & Rental Equipment", "description": "Other movable equipment used across jobsites or rental operations." },
+            { "value": "Other", "description": "Describe another type of equipment or asset." }
+          ],
+          "other": { "label": "Tell us what other equipment or assets are involved", "placeholder": "e.g., We have 20 portable generators used across multiple sites." }
+        },
+        "industrial": {
+          "prompt": "What types of industrial systems are involved?",
+          "options": [
+            { "value": "Production & Assembly Lines", "description": "Equipment that assembles or produces goods." },
+            { "value": "Packaging & Labeling", "description": "Machines that fill, package, label or mark products." },
+            { "value": "Conveyors & Material Handling", "description": "Fixed conveyors and systems that move materials through a plant." },
+            { "value": "Robotics & Automated Cells", "description": "Robotic work cells and automated machine stations." },
+            { "value": "Machining & Fabrication", "description": "CNC machines and equipment used to cut, form or fabricate parts." },
+            { "value": "Batch & Mixing Systems", "description": "Equipment that mixes or processes materials in batches." },
+            { "value": "Continuous Process Systems", "description": "Systems that continuously process materials or fluids." },
+            { "value": "Inspection & Testing", "description": "Fixed inspection stations, machine vision and testing systems." },
+            { "value": "Bulk Storage & Handling", "description": "Silos, hoppers and systems that move or store bulk materials." },
+            { "value": "Water & Wastewater", "description": "Treatment and process-water systems." },
+            { "value": "Plant Utilities & Cooling", "description": "Process cooling, compressed air and other plant utilities." },
+            { "value": "Power & Energy Systems", "description": "Plant power monitoring and energy measurement systems." },
+            { "value": "Other", "description": "Describe another type of industrial system." }
+          ],
+          "other": { "label": "Tell us what other industrial systems are involved", "placeholder": "e.g., We have two mixing lines with temperature monitoring." }
+        }
+      }
+    },
+    {
+      "id": "priorities",
+      "tier": "extended",
+      "type": "multi",
+      "prompt": "What matters most to you?",
+      "help": "Select all that apply. You can share your must-haves and preferences later.",
+      "options": [
+        "Price",
+        "Ease of use",
+        "Reliability",
+        "Integration with existing systems",
+        "Reporting & visibility",
+        "Installation support",
+        "Scalability",
+        "Other"
+      ],
+      "other": { "label": "Tell us what else matters to you", "placeholder": "e.g., We need a system that supports multiple locations." }
+    },
+    {
+      "id": "compatibility",
+      "tier": "extended",
+      "type": "textarea",
+      "prompt": "Are there any specific equipment, systems or compatibility requirements we should know about?",
+      "help": "Optional. Add compatibility details if you know them.",
+      "placeholder": "e.g., It needs to work with the systems we already use.",
+      "byApp": {
+        "vehicles": { "placeholder": "e.g., 2021 Ford Transit; must work with our dispatch software." },
+        "trailers": { "placeholder": "e.g., 53-foot refrigerated trailers; our existing temperature platform needs to stay." },
+        "buildings": { "placeholder": "e.g., Our warehouse uses an existing building management system." },
+        "equipment": { "placeholder": "e.g., John Deere 310L backhoes; we use an existing fleet platform." },
+        "industrial": { "placeholder": "e.g., Our mixing line uses an existing PLC; we need to retain its monitoring interface." }
+      }
+    },
+    {
+      "id": "budget",
+      "tier": "extended",
+      "type": "text",
+      "prompt": "Is there a budget range or purchase process we should work within?",
+      "help": "Optional. No budget is required to continue.",
+      "placeholder": "e.g., Around $10k, or we need three quotes for purchasing."
+    },
+    {
+      "id": "appLocations",
+      "tier": "extended",
+      "type": "locations",
+      "perApp": true,
+      "prompt": "Where are they located?",
+      "help": "Optional. Choose a state, then a city, or add a whole state. This doesn’t need to match your contact address.",
+      "byApp": {
+        "vehicles": { "prompt": "Where are your vehicles based or operating?" },
+        "trailers": { "prompt": "Where are your trailers or containers stored or operating?" },
+        "buildings": { "prompt": "Where are your buildings or facilities located?" },
+        "equipment": { "prompt": "Where is your equipment stored or used?" },
+        "industrial": { "prompt": "Where are your industrial systems located?" }
+      }
+    },
+    {
+      "id": "mustHaves",
+      "tier": "extended",
+      "type": "textarea",
+      "prompt": "What are your must-haves or nice-to-haves?",
+      "help": "Tell us what’s essential and what would be helpful if available.",
+      "placeholder": "e.g., Easy access to information is a must. Automatic alerts would be nice to have."
+    },
+    {
+      "id": "constraints",
+      "tier": "extended",
+      "type": "textarea",
+      "prompt": "Any constraints we should know about?",
+      "placeholder": "Budget range, union rules, downtime windows, approved vendor lists..."
     },
     {
       "id": "interests",
-      "tier": "core",
+      "tier": "organizer",
       "type": "multi",
-      "prompt": "Which of these does it involve?",
-      "help": "Optional. Pick any that fit, or skip if none do.",
+      "prompt": "Areas of interest",
       "options": [
         "Cameras & Safety",
         "GPS & Telematics",
@@ -34,62 +427,16 @@
     },
     {
       "id": "fleetSize",
-      "tier": "core",
+      "tier": "organizer",
       "type": "single",
-      "prompt": "About how many vehicles or assets are involved?",
-      "help": "A ballpark is perfect. Every fleet size is welcome.",
+      "prompt": "Fleet size",
       "options": ["1-4", "5-24", "25-99", "100-499", "500+"]
     },
     {
-      "id": "currentDetails",
-      "tier": "core",
-      "type": "textarea",
-      "prompt": "What do you use today, and what is not working the way you would like?",
-      "placeholder": "Brand, how long you've had it, what you'd change...",
-      "help": "Optional. Mention any existing hardware or software if it helps."
-    },
-    {
-      "id": "priorities",
-      "tier": "core",
-      "type": "multi",
-      "prompt": "What matters most to you?",
-      "help": "Select your priorities. Tell us later which are must-haves and which are preferences.",
-      "options": ["Price", "Ease of use", "Reliability", "Integration", "Reporting", "Installation", "Something else"]
-    },
-    {
-      "id": "timing",
-      "tier": "core",
-      "type": "single",
-      "prompt": "When do you need a solution?",
-      "options": ["Immediately", "Within 30 days", "1-3 months", "3+ months", "Just exploring"]
-    },
-    {
-      "id": "installation",
-      "tier": "adaptive",
-      "type": "single",
-      "prompt": "Would you like help with installation?",
-      "help": "We can coordinate installation through qualified providers. An installation address is not needed yet.",
-      "options": ["Yes, please coordinate installation", "We have our own installer", "No installation needed"],
-      "showIf": {
-        "question": "interests",
-        "anyOf": [
-          "Cameras & Safety",
-          "GPS & Telematics",
-          "Racks & Storage",
-          "Lighting & Electrical",
-          "Power & Charging",
-          "Security & Access",
-          "Communications",
-          "Vehicle Upfitting"
-        ]
-      }
-    },
-    {
       "id": "vehicleTypes",
-      "tier": "extended",
+      "tier": "organizer",
       "type": "multi",
-      "prompt": "What types of vehicles or assets are they?",
-      "help": "Select all that apply.",
+      "prompt": "Vehicle types",
       "options": [
         "Light-duty vans / pickups",
         "Medium-duty trucks",
@@ -101,47 +448,11 @@
       ]
     },
     {
-      "id": "currentSolution",
-      "tier": "extended",
+      "id": "installation",
+      "tier": "organizer",
       "type": "single",
-      "prompt": "Do you already have something in place today?",
-      "options": ["Yes", "Partially", "No"]
-    },
-    {
-      "id": "compatibility",
-      "tier": "extended",
-      "type": "textarea",
-      "prompt": "Are there specific vehicles, existing systems or compatibility requirements we should account for?",
-      "placeholder": "e.g. 2019–2023 Ford Transit, must work with our current dispatch software..."
-    },
-    {
-      "id": "budget",
-      "tier": "extended",
-      "type": "text",
-      "prompt": "Is there a budget range or purchase process we should work within?",
-      "placeholder": "Optional. No budget is required to continue."
-    },
-    {
-      "id": "geography",
-      "tier": "extended",
-      "type": "text",
-      "prompt": "Where are your vehicles based or operating?",
-      "placeholder": "City / state, or regions",
-      "help": "Optional. Helps us plan delivery or installation."
-    },
-    {
-      "id": "mustHaves",
-      "tier": "extended",
-      "type": "textarea",
-      "prompt": "Any must-haves or nice-to-haves?",
-      "placeholder": "Must integrate with our dispatch software; nice to have driver coaching..."
-    },
-    {
-      "id": "constraints",
-      "tier": "extended",
-      "type": "textarea",
-      "prompt": "Any constraints we should know about?",
-      "placeholder": "Budget range, union rules, downtime windows, approved vendor lists..."
+      "prompt": "Installation",
+      "options": ["Yes, please coordinate installation", "We have our own installer", "No installation needed"]
     }
   ]
 }

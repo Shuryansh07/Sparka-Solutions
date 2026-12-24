@@ -1,22 +1,22 @@
 'use client';
 
-import { Loader2, RotateCcw, Send } from 'lucide-react';
+import { HelpCircle, Loader2, RotateCcw, Send } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from '@/shared/router';
 import { Button } from '@/components/ui/button';
 import { fieldBase } from '@/components/ui/input';
 import { Bubble, ChatHeader, Typing } from '@/features/chat/components/ChatBubbles';
-import ChipGroup from '@/shared/components/ChipGroup';
 import { cn } from '@/lib/utils';
 import ConsentFields from './ConsentFields';
-import { buildGuideSteps, formatAnswer, formatContact, validateContact } from '../lib/flow';
+import { NOT_PROVIDED, buildGuideSteps, formatAnswer, formatContact, selectedApps, validateContact, wordingFor } from '../lib/flow';
+import QuestionInputs from './QuestionInputs';
 import { useDiscoveryStore } from '../store/discovery.store';
 
 // The scripted "Guide Me, as a chat" conversation: the approved Discovery questions, one per turn.
 // Rendered inside the chat panel owned by ChatbotWidget.
 
 const GREETING =
-  'Hi! I’m the Sparka assistant. I’ll ask a few quick questions (about 2–4 minutes) so our team can come prepared. Skip anything you like.';
+  'Hi! I’m the Sparka assistant. I’ll ask six quick questions (about 2–3 minutes) so our team can come prepared. Skip anything you like.';
 
 // The Guide Me steps, with "contact" split into one chat turn per field.
 function toChatSteps(steps) {
@@ -33,14 +33,22 @@ function toChatSteps(steps) {
   });
 }
 
-function botText(step) {
+// The question as the page words it: one application's own wording when only one is selected.
+function questionWording(question, apps) {
+  const own = question.perApp && apps.length === 1 ? question.byApp?.[apps[0].id] : null;
+  return own ? { prompt: own.prompt, help: own.help || question.help } : wordingFor(question, apps);
+}
+
+function botText(step, apps) {
   switch (step.kind) {
-    case 'question':
-      return { text: step.question.prompt, help: step.question.help };
+    case 'question': {
+      const { prompt, help } = questionWording(step.question, apps);
+      return { text: prompt, help };
+    }
     case 'offer':
       return {
         text: 'That’s enough for us to start researching.',
-        help: 'Want to add a few optional details, like timing, location, constraints or budget? It takes about a minute.',
+        help: 'Want to add a few optional details, like types, priorities, locations or budget? It takes about a minute.',
       };
     case 'name':
       return { text: 'Great. What’s your name?', help: 'A representative will follow up personally.' };
@@ -56,10 +64,10 @@ function botText(step) {
   }
 }
 
-function userText(step, { answers, contact, offerDeclined }) {
+function userText(step, { answers, contact, offerDeclined, library }) {
   switch (step.kind) {
     case 'question':
-      return formatAnswer(answers[step.id]) || 'Skipped';
+      return formatAnswer(step.question, answers[step.id], library) || NOT_PROVIDED;
     case 'offer':
       return offerDeclined ? 'No thanks, let’s continue' : 'Add a few more details';
     case 'name':
@@ -80,8 +88,8 @@ function isDone(step, answers, contact) {
   return false;
 }
 
-function BotMessage({ step }) {
-  const { text, help } = botText(step);
+function BotMessage({ step, apps }) {
+  const { text, help } = botText(step, apps);
   return (
     <Bubble from="bot">
       <p className="font-medium">{text}</p>
@@ -128,65 +136,45 @@ function TextComposer({ placeholder, multiline, initial = '', onSend, error, req
   );
 }
 
-function QuestionComposer({ question, onAnswer, onMark }) {
+// Answers go straight into the store as the visitor picks or types; Send moves on.
+function QuestionComposer({ question, onNext, onSkip }) {
   const answer = useDiscoveryStore((s) => s.answers[question.id]);
-  const initial = answer?.status === 'answered' ? answer.value : question.type === 'multi' ? [] : '';
-  const [multi, setMulti] = useState(Array.isArray(initial) ? initial : []);
+  const markAnswer = useDiscoveryStore((s) => s.markAnswer);
+  const unsure = answer?.status === 'unsure';
+  const ready = answer?.status === 'answered' || unsure;
 
   return (
     <div className="grid gap-3">
-      {question.type === 'single' && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label={question.prompt}>
-          {question.options.map((o) => (
-            <button
-              key={o}
-              type="button"
-              onClick={() => onAnswer(o)}
-              className="rounded-full border bg-background px-3.5 py-2 text-sm font-medium outline-none transition-colors hover:border-primary/40 hover:bg-steel focus-visible:ring-[3px] focus-visible:ring-ring/40"
-            >
-              {o}
-            </button>
-          ))}
-        </div>
-      )}
-      {question.type === 'multi' && (
-        <>
-          <ChipGroup label={question.prompt} options={question.options} value={multi} onChange={setMulti} />
-          <Button type="button" className="w-fit" disabled={!multi.length} onClick={() => onAnswer(multi)}>
-            <Send /> Send{multi.length ? ` (${multi.length})` : ''}
-          </Button>
-        </>
-      )}
-      {(question.type === 'text' || question.type === 'textarea') && (
-        <TextComposer
-          multiline={question.type === 'textarea'}
-          placeholder={question.placeholder}
-          initial={typeof initial === 'string' ? initial : ''}
-          onSend={onAnswer}
-        />
-      )}
-      <div className="flex gap-1">
-        <Button type="button" variant="ghost" size="sm" onClick={() => onMark('skipped')}>
+      <div className="max-h-[42vh] overflow-y-auto pr-1">
+        <QuestionInputs question={question} compact />
+      </div>
+      <div className="flex flex-wrap items-center gap-1">
+        <Button type="button" size="sm" disabled={!ready} onClick={onNext}>
+          <Send /> Send
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={onSkip}>
           Skip
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => onMark('unsure')}>
-          I’m not sure
-        </Button>
+        {!unsure && (
+          <Button type="button" variant="ghost" size="sm" onClick={() => markAnswer(question.id, 'unsure')}>
+            <HelpCircle /> I’m not sure
+          </Button>
+        )}
       </div>
     </div>
   );
 }
 
 function ReviewSummary({ chatSteps, data }) {
-  const rows = chatSteps.filter((s) => s.kind === 'question' && data.answers[s.id]?.status === 'answered');
-  const { contact } = data;
+  const rows = chatSteps.filter((s) => s.kind === 'question' && data.answers[s.id]);
+  const { contact, library, apps } = data;
   return (
     <Bubble from="bot">
       <dl className="grid gap-2">
         {rows.map((s) => (
           <div key={s.id}>
-            <dt className="text-[12px] text-muted-foreground">{s.question.prompt}</dt>
-            <dd className="font-medium">{formatAnswer(data.answers[s.id])}</dd>
+            <dt className="text-[12px] text-muted-foreground">{questionWording(s.question, apps).prompt}</dt>
+            <dd className="font-medium whitespace-pre-line">{formatAnswer(s.question, data.answers[s.id], library)}</dd>
           </div>
         ))}
         <div>
@@ -238,13 +226,8 @@ export default function GuidedChat({ onClose, toggle }) {
     setTimeout(() => setTyping(false), 450);
   };
 
-  const answerQuestion = (value) => {
-    s.setAnswer(current.id, value);
-    advance();
-  };
-
-  const markQuestion = (status) => {
-    s.markAnswer(current.id, status);
+  const skipQuestion = () => {
+    s.markAnswer(current.id, 'skipped');
     advance();
   };
 
@@ -275,7 +258,8 @@ export default function GuidedChat({ onClose, toggle }) {
     }
   };
 
-  const data = { answers, contact, offerDeclined };
+  const apps = selectedApps(library, answers);
+  const data = { answers, contact, offerDeclined, library, apps };
 
   return (
     <>
@@ -314,12 +298,12 @@ export default function GuidedChat({ onClose, toggle }) {
         {library &&
           chatSteps.slice(0, index).map((st) => (
             <div key={st.id} className="space-y-3">
-              <BotMessage step={st} />
+              <BotMessage step={st} apps={apps} />
               <Bubble from="user">{userText(st, data)}</Bubble>
             </div>
           ))}
 
-        {library && current && (typing ? <Typing /> : <BotMessage step={current} />)}
+        {library && current && (typing ? <Typing /> : <BotMessage step={current} apps={apps} />)}
         {library && current?.kind === 'review' && !typing && <ReviewSummary chatSteps={chatSteps} data={data} />}
         {error && <Bubble from="bot">{error}</Bubble>}
       </div>
@@ -327,7 +311,7 @@ export default function GuidedChat({ onClose, toggle }) {
       {library && current && !typing && (
         <div className="border-t bg-background px-4 py-3">
           {current.kind === 'question' && (
-            <QuestionComposer key={current.id} question={current.question} onAnswer={answerQuestion} onMark={markQuestion} />
+            <QuestionComposer key={current.id} question={current.question} onNext={() => advance()} onSkip={skipQuestion} />
           )}
           {current.kind === 'offer' && (
             <div className="flex flex-wrap gap-2">

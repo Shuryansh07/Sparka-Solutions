@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { discoveryApi } from '../api/discovery.api';
-import { visibleAnswers } from '../lib/flow';
+import { isEmptyValue, visibleAnswers } from '../lib/flow';
 
 const emptyContact = {
   name: '',
@@ -53,16 +53,41 @@ export const useDiscoveryStore = create(
         }
       },
 
-      setAnswer: (id, value) =>
+      // Choosing or typing an answer. The note (Other text, setup details) stays unless replaced.
+      setAnswer: (id, value, note) =>
         set((s) => {
           const answers = { ...s.answers };
-          const empty = value == null || value === '' || (Array.isArray(value) && value.length === 0);
-          if (empty) delete answers[id];
-          else answers[id] = { status: 'answered', value };
+          const prev = answers[id];
+          if (isEmptyValue(value)) {
+            delete answers[id];
+            return { answers };
+          }
+          const kept = note !== undefined ? note : prev?.status === 'answered' ? prev.note : undefined;
+          answers[id] = kept === undefined ? { status: 'answered', value } : { status: 'answered', value, note: kept };
           return { answers };
         }),
 
-      markAnswer: (id, status) => set((s) => ({ answers: { ...s.answers, [id]: { status, value: null } } })),
+      // Text for an answer's note: Other, setup details, or the "I'm not sure" explanation.
+      setNote: (id, note) =>
+        set((s) => (s.answers[id] ? { answers: { ...s.answers, [id]: { ...s.answers[id], note } } } : {})),
+
+      // "skipped", or "unsure" (keeps what was typed in an earlier "I'm not sure").
+      markAnswer: (id, status) =>
+        set((s) => {
+          const prev = s.answers[id];
+          const answer =
+            status === 'unsure'
+              ? { status, value: null, note: prev?.status === 'unsure' ? prev.note || '' : '' }
+              : { status, value: null };
+          return { answers: { ...s.answers, [id]: answer } };
+        }),
+
+      clearAnswer: (id) =>
+        set((s) => {
+          const answers = { ...s.answers };
+          delete answers[id];
+          return { answers };
+        }),
       setStep: (step) => set({ step: Math.max(0, step), error: null }),
       setExtended: (extended) => set({ extended }),
       setNarrative: (narrative) => set({ narrative }),
@@ -142,7 +167,10 @@ export const useDiscoveryStore = create(
       // Next renders this page on the server first; Providers rehydrates after mount so the
       // first client render matches the server HTML.
       skipHydration: true,
-      version: 1,
+      // Version 2: Guide Me by application. Answers saved by the earlier fleet-only
+      // questions no longer fit, so an older save starts fresh.
+      version: 2,
+      migrate: () => ({}),
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         answers: s.answers,

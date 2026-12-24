@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { syncSubmissionToCrm } from '../../integrations/zoho-crm/crm.service.js';
 import { HttpError } from '../../core/http-error.js';
+import { answerNotes, formatAnswer, selectedApps, wordingFor } from '../discovery/answers.js';
 
 const ROUTE_LABEL = {
   guide: 'Guide Me',
@@ -17,12 +18,6 @@ function newReference() {
   return `SPK-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 }
 
-function formatValue(answer) {
-  if (answer.status === 'unsure') return "Not sure yet";
-  if (answer.status === 'skipped') return 'Skipped';
-  return Array.isArray(answer.value) ? answer.value.join(', ') : answer.value;
-}
-
 // Plain-text recap shared by the confirmation screen and the CRM note.
 export function buildHeard(
   { route, answers = {}, narrative, organized, talk, chat, contact, readiness, createdAt },
@@ -32,8 +27,12 @@ export function buildHeard(
   if (readiness) lines.push(`Readiness: ${readiness}`);
 
   if (route === 'guide') {
+    const apps = selectedApps(library, answers);
     for (const q of library.questions) {
-      if (answers[q.id]) lines.push(`${q.prompt} ${formatValue(answers[q.id])}`);
+      if (!answers[q.id]) continue;
+      const text = formatAnswer(q, answers[q.id], library);
+      // Per-application answers span several lines; indent them under the question.
+      lines.push(text.includes('\n') ? `${wordingFor(q, apps).prompt}\n  ${text.replace(/\n/g, '\n  ')}` : `${wordingFor(q, apps).prompt} ${text}`);
     }
   }
   if (route === 'describe') {
@@ -83,6 +82,8 @@ export async function createSubmission(data, library) {
       at: createdAt,
     },
     heard: buildHeard({ ...data, createdAt }, library),
+    // Other / I'm not sure text and project locations, for their own CRM fields.
+    notes: data.route === 'guide' ? answerNotes(library, data.answers) : null,
   };
 
   const sync = await syncSubmissionToCrm(submission);
