@@ -1,5 +1,14 @@
 export const TAGLINE = 'The Right Technology. The Right Solution.';
 
+// Footer social links. Set href to the profile URL once Sparka's accounts are set up in
+// Zoho Social; until then the icon shows but is not a link.
+export const SOCIAL_LINKS = [
+  { key: 'linkedin', label: 'LinkedIn', href: '' },
+  { key: 'facebook', label: 'Facebook', href: '' },
+  { key: 'instagram', label: 'Instagram', href: '' },
+  { key: 'youtube', label: 'YouTube', href: '' },
+];
+
 export const NAV_LINKS = [
   { to: '/solutions', label: 'Solutions' },
   { to: '/#how', label: 'How It Works' },

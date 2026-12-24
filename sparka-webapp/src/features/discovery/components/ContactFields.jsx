@@ -2,6 +2,7 @@
 
 import Field from '@/shared/components/Field';
 import LocationPicker from '@/shared/components/LocationPicker';
+import { caretAfterDigits, formatUsPhone } from '@/shared/lib/phone';
 import { useDiscoveryStore } from '../store/discovery.store';
 import ConsentFields from './ConsentFields';
 
@@ -10,6 +11,19 @@ export default function ContactFields({ showLocation = true, showBestTime = fals
   const errors = useDiscoveryStore((s) => s.fieldErrors);
   const setContact = useDiscoveryStore((s) => s.setContact);
   const bind = (key) => ({ value: contact[key] || '', onChange: (e) => setContact({ [key]: e.target.value }) });
+
+  // Shows US numbers as (555) 123-4567 while typing, keeping the caret after the same digit.
+  const onPhoneChange = (e) => {
+    const input = e.target;
+    const digitsBeforeCaret = input.value.slice(0, input.selectionStart ?? input.value.length).replace(/\D/g, '').length;
+    const phone = formatUsPhone(input.value);
+    setContact({ phone });
+    requestAnimationFrame(() => {
+      if (document.activeElement !== input) return;
+      const pos = caretAfterDigits(phone, digitsBeforeCaret);
+      input.setSelectionRange(pos, pos);
+    });
+  };
 
   return (
     <div className="grid gap-5 sm:grid-cols-2">
@@ -22,8 +36,10 @@ export default function ContactFields({ showLocation = true, showBestTime = fals
         autoComplete="tel"
         inputMode="tel"
         error={errors.phone}
+        placeholder="(555) 123-4567"
         hint="Email or phone, whichever you prefer."
-        {...bind('phone')}
+        value={contact.phone || ''}
+        onChange={onPhoneChange}
       />
       {showLocation && (
         <LocationPicker

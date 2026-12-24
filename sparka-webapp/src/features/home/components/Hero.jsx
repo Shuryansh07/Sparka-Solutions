@@ -1,10 +1,12 @@
 'use client';
 
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
-import { motion, useScroll, useTransform } from 'motion/react';
-import { useRef } from 'react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from '@/shared/router';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { HERO_SLIDES, HERO_SLIDE_MS } from '../hero.slides';
 
 const ease = [0.22, 1, 0.36, 1];
 const PROMISES = ['Complete product sourcing', 'Industry expertise', 'One trusted partner'];
@@ -61,6 +63,81 @@ function SparkStreak() {
         transition={{ delay: 0.4, duration: 1, ease: [0.65, 0, 0.35, 1] }}
       />
     </svg>
+  );
+}
+
+// Banner images that cross-fade on a timer, with dots at the bottom centre to jump to one.
+// The timer stops while the pointer or keyboard focus is on the banner, and never starts for
+// people who have asked their system to reduce motion (they can still use the dots).
+function HeroSlides({ imgY }) {
+  const [index, setIndex] = useState(0);
+  const [holding, setHolding] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const count = HERO_SLIDES.length;
+  const playing = count > 1 && !holding && !reduceMotion;
+
+  useEffect(() => {
+    if (!playing) return undefined;
+    const id = setTimeout(() => setIndex((i) => (i + 1) % count), HERO_SLIDE_MS);
+    return () => clearTimeout(id);
+  }, [playing, index, count]);
+
+  return (
+    <div
+      className="absolute inset-0"
+      role="group"
+      aria-roledescription="carousel"
+      aria-label="Featured images"
+      onMouseEnter={() => setHolding(true)}
+      onMouseLeave={() => setHolding(false)}
+      onFocus={() => setHolding(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setHolding(false);
+      }}
+    >
+      <motion.div style={{ y: imgY }} className="absolute inset-x-0 -top-[10%] h-[120%]" aria-live={playing ? 'off' : 'polite'}>
+        {HERO_SLIDES.map((slide, i) => (
+          <img
+            key={slide.src}
+            src={slide.src}
+            srcSet={slide.srcSet}
+            sizes={slide.srcSet ? '(min-width: 1280px) 1200px, 100vw' : undefined}
+            alt={slide.alt}
+            width={slide.width}
+            height={slide.height}
+            decoding="async"
+            fetchPriority={i === 0 ? 'high' : 'low'}
+            loading={i === 0 ? 'eager' : 'lazy'}
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${count}`}
+            aria-hidden={i !== index || undefined}
+            style={{ objectPosition: slide.position }}
+            className={cn(
+              'absolute inset-0 size-full object-cover transition-[opacity,transform] duration-[1200ms,7000ms] ease-out motion-reduce:transition-none',
+              i === index ? 'scale-100 opacity-100' : 'scale-[1.04] opacity-0'
+            )}
+          />
+        ))}
+      </motion.div>
+
+      {count > 1 && (
+        <div className="absolute bottom-2.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-night/55 px-2.5 py-1.5 backdrop-blur-md">
+          {HERO_SLIDES.map((slide, i) => (
+            <button
+              key={slide.src}
+              type="button"
+              onClick={() => setIndex(i)}
+              aria-label={`Show image ${i + 1} of ${count}`}
+              aria-current={i === index || undefined}
+              className={cn(
+                'h-2 rounded-full transition-all duration-300 focus-visible:ring-2 focus-visible:ring-spark focus-visible:outline-none',
+                i === index ? 'w-6 bg-spark' : 'w-2 bg-white/50 hover:bg-white/80'
+              )}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -132,23 +209,12 @@ export default function Hero() {
           animate={{ clipPath: 'inset(0 0% 0 0 round 24px 24px 0 0)' }}
           transition={{ delay: 0.5, duration: 1.1, ease: [0.65, 0, 0.35, 1] }}
         >
-          <motion.img
-            src="/images/hero-highway-1600.webp"
-            srcSet="/images/hero-highway-960.webp 960w, /images/hero-highway-1600.webp 1600w, /images/hero-highway-2000.webp 2000w"
-            sizes="(min-width: 1280px) 1200px, 100vw"
-            alt="A semi truck with its headlights on, driving toward the camera on an open highway at dusk"
-            width="1600"
-            height="1066"
-            decoding="async"
-            fetchPriority="high"
-            style={{ y: imgY }}
-            className="absolute inset-x-0 -top-[10%] h-[120%] w-full object-cover object-[60%_55%]"
-          />
-          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-night/55 via-transparent to-transparent" />
+          <HeroSlides imgY={imgY} />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-night/55 via-transparent to-transparent" />
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="animate-glint absolute inset-y-0 -left-1/3 w-1/4 bg-gradient-to-r from-transparent via-white/6 to-transparent" />
           </div>
-          <figcaption className="absolute bottom-4 left-4 max-w-[calc(100%-2rem)] rounded-xl border border-white/15 bg-night/60 px-4 py-3 text-sm backdrop-blur-md md:bottom-8 md:left-8 md:px-5 md:py-4">
+          <figcaption className="absolute bottom-10 left-4 max-w-[calc(100%-2rem)] rounded-xl border border-white/15 bg-night/60 px-4 py-3 text-sm backdrop-blur-md md:bottom-8 md:left-8 md:px-5 md:py-4">
             <span className="block font-display text-base font-semibold text-white md:text-lg">
               We start with what you need, not with what we sell.
             </span>

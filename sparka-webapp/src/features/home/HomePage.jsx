@@ -12,8 +12,9 @@ export default function HomePage() {
   return (
     <>
       <Hero />
-      <ProcessStrip />
-      <section aria-labelledby="paths-title" className="py-20 md:py-28">
+      {/* The three journeys sit right under the banner; "How it works" follows for anyone
+          who wants to read about the process first. */}
+      <section id="start" aria-labelledby="paths-title" className="bg-steel py-16 md:py-20">
         <div className="container-page">
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between md:gap-10">
             {/* Above the heading on phones, to its right from tablet up. */}
@@ -29,6 +30,7 @@ export default function HomePage() {
           <PathCards />
         </div>
       </section>
+      <ProcessStrip />
       <Breadth />
       <FleetScale />
       <SolutionsPreview />

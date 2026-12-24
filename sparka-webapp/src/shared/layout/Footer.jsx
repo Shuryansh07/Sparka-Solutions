@@ -2,6 +2,7 @@ import { Link } from '@/shared/router';
 import CurrentYear from './CurrentYear';
 import { TAGLINE } from '../data/site';
 import Brand from './Brand';
+import SocialLinks from './SocialLinks';
 
 const COLUMNS = [
   {
@@ -43,6 +44,7 @@ export default function Footer() {
           <p className="mt-2 leading-relaxed">
             Manufacturer-independent fleet products, technology and sourcing, backed by people who listen first.
           </p>
+          <SocialLinks className="mt-6" />
         </div>
 
         {COLUMNS.map((col) => (

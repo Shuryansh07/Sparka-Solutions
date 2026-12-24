@@ -7,7 +7,7 @@ import { PROCESS_STEPS } from '@/shared/data/site';
 
 export default function ProcessStrip() {
   return (
-    <section id="how" aria-labelledby="how-title" className="bg-steel py-20 md:py-28">
+    <section id="how" aria-labelledby="how-title" className="py-20 md:py-28">
       <div className="container-page">
         <SectionHeading
           id="how-title"

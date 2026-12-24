@@ -12,23 +12,22 @@ const PATHS = [
   {
     key: 'guide',
     icon: Compass,
-    meta: 'A few quick questions, about 2–4 minutes',
-    text: 'Answer a few quick, adaptive questions. Skip anything or say “I’m not sure.”',
+    meta: 'Quick questions, about 2–4 minutes',
+    text: 'Answer a few quick questions. Skip anything you’re not sure about.',
     cta: 'Start guided Discovery',
-    featured: true, // dark by default
   },
   {
     key: 'describe',
     icon: PenLine,
     meta: 'Your words, no questionnaire',
-    text: 'Describe what you need in your own words. We’ll organize it for you to confirm.',
+    text: 'Describe what you need in your own words. We’ll organize it for you.',
     cta: 'Describe your needs',
   },
   {
     key: 'talk',
     icon: Headset,
     meta: 'Phone or video, no forms first',
-    text: 'Prefer a conversation? Request a call or video consultation with a Sparka representative.',
+    text: 'Prefer a conversation? Request a call or video chat with a Sparka representative.',
     cta: 'Talk to a person',
   },
 ];
@@ -63,7 +62,7 @@ function PathCard({ path, dark, onActivate }) {
       whileHover={{ y: -4 }}
       transition={{ type: 'spring', stiffness: 300, damping: 24 }}
       className={cn(
-        'group relative isolate flex flex-col overflow-hidden rounded-2xl border p-7 no-underline outline-none transition-[background-color,color,border-color,box-shadow] duration-500 focus-visible:ring-[3px] focus-visible:ring-ring/50 md:p-8',
+        'group relative isolate flex flex-col overflow-hidden rounded-2xl border p-6 no-underline outline-none transition-[background-color,color,border-color,box-shadow] duration-500 focus-visible:ring-[3px] focus-visible:ring-ring/50 lg:p-8',
         dark
           ? 'border-white/10 bg-night text-white shadow-[0_24px_60px_-28px_rgb(7_27_32/0.8)]'
           : 'bg-background text-foreground shadow-[0_1px_2px_rgb(7_27_32/0.04)]'
@@ -94,12 +93,12 @@ function PathCard({ path, dark, onActivate }) {
         <Clock className="size-3.5" aria-hidden="true" />
         {meta}
       </span>
-      <h3 className="mt-2 text-2xl font-bold">
+      <h3 className="mt-2 text-xl font-bold lg:text-2xl">
         {ROUTES[key].label}
       </h3>
       <p
         className={cn(
-          'mt-3 text-[17px] leading-relaxed font-medium transition-colors duration-500 md:text-lg',
+          'mt-3 text-base leading-relaxed font-medium transition-colors duration-500 lg:text-[17px]',
           dark ? 'text-white/75' : 'text-muted-foreground'
         )}
       >
@@ -108,7 +107,7 @@ function PathCard({ path, dark, onActivate }) {
 
       <span
         className={cn(
-          'mt-auto flex items-center gap-2 pt-8 text-[15px] font-semibold transition-colors duration-500',
+          'mt-auto flex items-center gap-2 pt-6 text-[15px] font-semibold transition-colors duration-500 lg:pt-8',
           dark ? 'text-spark' : 'text-primary'
         )}
       >
@@ -119,17 +118,17 @@ function PathCard({ path, dark, onActivate }) {
   );
 }
 
-// Exactly one card is dark: Guide Me by default, or whichever card is hovered/focused.
-const DEFAULT_ACTIVE = PATHS.find((p) => p.featured).key;
-
+// The three journeys look the same at rest, so none reads as the recommended one. Only the
+// card being hovered or focused turns dark. Side by side from tablets up, so all three
+// are on screen together.
 export default function PathCards() {
-  const [active, setActive] = useState(DEFAULT_ACTIVE);
+  const [active, setActive] = useState(null);
   return (
     <RevealGroup
-      className="grid auto-rows-fr gap-4 md:gap-5 lg:grid-cols-3"
-      onMouseLeave={() => setActive(DEFAULT_ACTIVE)}
+      className="grid auto-rows-fr gap-4 md:grid-cols-3 md:gap-5"
+      onMouseLeave={() => setActive(null)}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setActive(DEFAULT_ACTIVE);
+        if (!e.currentTarget.contains(e.relatedTarget)) setActive(null);
       }}
     >
       {PATHS.map((p) => (
